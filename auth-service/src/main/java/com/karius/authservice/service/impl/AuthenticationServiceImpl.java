@@ -5,15 +5,25 @@ import com.karius.authservice.common.exception.ErrorCode;
 import com.karius.authservice.dto.request.LoginRequest;
 import com.karius.authservice.dto.request.RegisterRequest;
 import com.karius.authservice.entity.AuthUser;
+import com.karius.authservice.entity.UserSession;
 import com.karius.authservice.enums.UserRole;
 import com.karius.authservice.repository.AuthUserRepository;
+import com.karius.authservice.repository.UserSessionRepository;
 import com.karius.authservice.service.AuthenticationService;
 import com.karius.authservice.service.JwtService;
 import com.karius.authservice.service.model.TokenPair;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.security.SecureRandom;
+import java.time.Instant;
+import java.util.Base64;
+import java.util.HexFormat;
 import java.util.Set;
 
 @Service
@@ -22,8 +32,12 @@ public class AuthenticationServiceImpl
         implements AuthenticationService {
 
     private final AuthUserRepository userRepository;
+    private final UserSessionRepository userSessionRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+
+    @Value("${jwt.refresh-duration}")
+    private long refreshDuration;
 
     @Override
     public TokenPair register(RegisterRequest request) {
@@ -48,7 +62,7 @@ public class AuthenticationServiceImpl
 
         user = userRepository.save(user);
 
-        return generateTokenPair(user);
+        return createSession(user);
     }
 
     @Override
@@ -79,19 +93,29 @@ public class AuthenticationServiceImpl
             );
         }
 
-        return generateTokenPair(user);
+        return createSession(user);
     }
 
     @Override
     public TokenPair refresh(String refreshToken) {
 
-        String email =
-                jwtService.validateRefreshTokenAndGetSubject(
-                        refreshToken
-                );
+        String refreshTokenHash =
+                hashRefreshToken(refreshToken);
+
+        UserSession oldSession =
+                userSessionRepository
+                        .findByRefreshTokenHashAndRevokedAtIsNullAndExpiresAtAfter(
+                                refreshTokenHash,
+                                Instant.now()
+                        )
+                        .orElseThrow(
+                                () -> new AppException(
+                                        ErrorCode.INVALID_TOKEN
+                                )
+                        );
 
         AuthUser user = userRepository
-                .findByEmail(email)
+                .findById(oldSession.getUserId())
                 .orElseThrow(
                         () -> new AppException(
                                 ErrorCode.USER_NOT_FOUND
@@ -104,20 +128,74 @@ public class AuthenticationServiceImpl
             );
         }
 
-        return generateTokenPair(user);
+        oldSession.setRevokedAt(
+                Instant.now()
+        );
+
+        userSessionRepository.save(
+                oldSession
+        );
+
+        return createSession(user);
     }
 
-    private TokenPair generateTokenPair(AuthUser user) {
+    private String generateRefreshToken() {
+
+        byte[] bytes = new byte[48];
+
+        new SecureRandom().nextBytes(bytes);
+
+        return Base64.getUrlEncoder()
+                .withoutPadding()
+                .encodeToString(bytes);
+    }
+
+    private TokenPair createSession(AuthUser user) {
 
         String accessToken =
                 jwtService.generateAccessToken(user);
 
         String refreshToken =
-                jwtService.generateRefreshToken(user);
+                generateRefreshToken();
+
+        String refreshTokenHash =
+                hashRefreshToken(refreshToken);
+
+        Instant expiresAt =
+                Instant.now().plusSeconds(
+                        refreshDuration
+                );
+
+        UserSession session =
+                UserSession.builder()
+                        .userId(user.getId())
+                        .refreshTokenHash(refreshTokenHash)
+                        .expiresAt(expiresAt)
+                        .revokedAt(null)
+                        .build();
+
+        userSessionRepository.save(session);
 
         return new TokenPair(
                 accessToken,
-                refreshToken
+                refreshToken,
+                expiresAt
         );
+    }
+
+    private String hashRefreshToken(String token) {
+        try {
+            MessageDigest digest =
+                    MessageDigest.getInstance("SHA-256");
+
+            byte[] hash = digest.digest(
+                    token.getBytes(StandardCharsets.UTF_8)
+            );
+
+            return HexFormat.of().formatHex(hash);
+
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
     }
 }

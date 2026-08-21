@@ -8,13 +8,11 @@ import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jose.JWSAlgorithm;
 import com.nimbusds.jose.JWSHeader;
 import com.nimbusds.jose.crypto.MACSigner;
-import com.nimbusds.jose.crypto.MACVerifier;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
-import java.text.ParseException;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Date;
@@ -29,17 +27,9 @@ public class JwtServiceImpl implements JwtService {
     @Value("${jwt.access-duration}")
     private long accessDuration;
 
-    @Value("${jwt.refresh-duration}")
-    private long refreshDuration;
-
     @Override
     public String generateAccessToken(AuthUser user) {
         return generateToken(user, "access", accessDuration);
-    }
-
-    @Override
-    public String generateRefreshToken(AuthUser user) {
-        return generateToken(user, "refresh", refreshDuration);
     }
 
     private String generateToken(
@@ -76,40 +66,6 @@ public class JwtServiceImpl implements JwtService {
 
         } catch (JOSEException exception) {
             throw new AppException(ErrorCode.INTERNAL_SERVER_ERROR);
-        }
-    }
-
-    @Override
-    public String validateRefreshTokenAndGetSubject(String token) {
-        try {
-            SignedJWT jwt = SignedJWT.parse(token);
-
-            boolean verified = jwt.verify(
-                    new MACVerifier(signerKey.getBytes())
-            );
-
-            if (!verified) {
-                throw new AppException(ErrorCode.INVALID_TOKEN);
-            }
-
-            JWTClaimsSet claims = jwt.getJWTClaimsSet();
-
-            if (claims.getExpirationTime() == null
-                    || claims.getExpirationTime().before(new Date())) {
-                throw new AppException(ErrorCode.INVALID_TOKEN);
-            }
-
-            String tokenType =
-                    (String) claims.getClaim("token_type");
-
-            if (!"refresh".equals(tokenType)) {
-                throw new AppException(ErrorCode.INVALID_TOKEN);
-            }
-
-            return claims.getSubject();
-
-        } catch (ParseException | JOSEException exception) {
-            throw new AppException(ErrorCode.INVALID_TOKEN);
         }
     }
 }
