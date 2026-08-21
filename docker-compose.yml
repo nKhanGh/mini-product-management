@@ -1,7 +1,31 @@
 services:
   localstack:
     image: localstack/localstack:4.14.0
+    container_name: mini-product-localstack
     ports:
       - "4566:4566"
     environment:
-      - SERVICES=sqs
+      SERVICES: sqs
+    networks:
+      - mini-product-network
+
+  auth-mongodb:
+    image: mongo:7.0
+    container_name: mini-product-auth-mongodb
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD: root
+      MONGO_INITDB_DATABASE: auth_db
+    volumes:
+      - auth-mongo-data:/data/db
+    networks:
+      - mini-product-network
+
+volumes:
+  auth-mongo-data:
+
+networks:
+  mini-product-network:
+    driver: bridge
