@@ -1,0 +1,21 @@
+spring:
+  application:
+    name: auth-service
+  cloud:
+    config:
+      enabled: false
+  config:
+    import: optional:configserver:http://localhost:8888
+  mongodb:
+    uri: mongodb://localhost:27017/auth_service_test
+  data:
+    mongodb:
+      auto-index-creation: false
+
+jwt:
+  signer-key: test-signing-key-must-be-at-least-sixty-four-bytes-long-1234567890
+  access-duration: 900
+  refresh-duration: 604800
+
+cookie:
+  secure: false
