@@ -34,8 +34,8 @@ public class CustomAuthenticationEntryPoint
 
         String body = """
                 {
-                  "code": "AUTH_001",
-                  "message": "Unauthorized",
+                  "code": "AUTH_005",
+                  "message": "Unauthenticated",
                   "timestamp": "%s"
                 }
                 """.formatted(LocalDateTime.now());
