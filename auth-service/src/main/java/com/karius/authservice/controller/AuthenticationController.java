@@ -6,6 +6,8 @@ import com.karius.authservice.dto.request.RegisterRequest;
 import com.karius.authservice.dto.response.AuthenticationResponse;
 import com.karius.authservice.service.AuthenticationService;
 import com.karius.authservice.service.model.TokenPair;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
@@ -16,6 +18,7 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/auth")
 @RequiredArgsConstructor
+@SecurityRequirements
 public class AuthenticationController {
 
     private final AuthenticationService authenticationService;
@@ -25,7 +28,6 @@ public class AuthenticationController {
     public ResponseEntity<AuthenticationResponse> register(
             @Valid @RequestBody RegisterRequest request
     ) {
-
         TokenPair tokens =
                 authenticationService.register(request);
 
@@ -48,10 +50,8 @@ public class AuthenticationController {
     public ResponseEntity<AuthenticationResponse> login(
             @Valid @RequestBody LoginRequest request
     ) {
-
         TokenPair tokens =
                 authenticationService.login(request);
-
         return ResponseEntity
                 .ok()
                 .header(
@@ -69,6 +69,7 @@ public class AuthenticationController {
 
     @PostMapping("/refresh-token")
     public ResponseEntity<AuthenticationResponse> refreshToken(
+            @Parameter(hidden = true)
             @CookieValue(
                     name = "refreshToken"
             ) String refreshToken

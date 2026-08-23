@@ -5,8 +5,8 @@ spring:
     config:
       server:
         git:
-          uri: file:///C:/Users/Karius/mini-product-config
-          default-label: master
+          uri: ${CONFIG_REPO_URI:https://github.com/nKhanGh/mini-product-config}
+          default-label: main
 
 server:
   port: 8888

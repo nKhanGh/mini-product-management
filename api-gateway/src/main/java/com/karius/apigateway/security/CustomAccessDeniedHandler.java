@@ -34,7 +34,7 @@ public class CustomAccessDeniedHandler
 
         String body = """
                 {
-                  "code": "AUTH_002",
+                  "code": "AUTH_006",
                   "message": "Access denied",
                   "timestamp": "%s"
                 }

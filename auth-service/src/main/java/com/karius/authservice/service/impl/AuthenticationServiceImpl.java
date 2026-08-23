@@ -23,6 +23,7 @@ import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.time.Instant;
 import java.util.Base64;
+import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.Set;
 
@@ -56,7 +57,7 @@ public class AuthenticationServiceImpl
                 .password(
                         passwordEncoder.encode(request.password())
                 )
-                .roles(Set.of(UserRole.CUSTOMER))
+                .roles(new HashSet<>(Set.of(UserRole.CUSTOMER)))
                 .active(true)
                 .build();
 
@@ -67,15 +68,13 @@ public class AuthenticationServiceImpl
 
     @Override
     public TokenPair login(LoginRequest request) {
-
         AuthUser user = userRepository
                 .findByEmail(request.email())
                 .orElseThrow(
                         () -> new AppException(
-                                ErrorCode.USER_NOT_FOUND
+                                ErrorCode.INVALID_CREDENTIALS
                         )
                 );
-
         boolean matches = passwordEncoder.matches(
                 request.password(),
                 user.getPassword()

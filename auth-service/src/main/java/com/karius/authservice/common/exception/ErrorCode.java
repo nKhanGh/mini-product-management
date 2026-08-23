@@ -36,6 +36,18 @@ public enum ErrorCode {
             HttpStatus.UNAUTHORIZED
     ),
 
+    INVALID_ROLE_OPERATION(
+            "AUTH_007",
+            "Invalid role operation",
+            HttpStatus.BAD_REQUEST
+    ),
+
+    ACCESS_DENIED(
+            "AUTH_006",
+            "You do not have permission",
+            HttpStatus.FORBIDDEN
+    ),
+
     VALIDATION_FAILED(
             "COMMON_001",
             "Validation failed",

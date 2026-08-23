@@ -8,6 +8,7 @@ import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.util.HashSet;
 import java.util.Set;
+import java.util.UUID;
 
 @Getter
 @Setter
@@ -18,7 +19,8 @@ import java.util.Set;
 public class AuthUser {
 
     @Id
-    private String id;
+    @Builder.Default
+    private UUID id = UUID.randomUUID();
 
     @Indexed(unique = true)
     private String username;
