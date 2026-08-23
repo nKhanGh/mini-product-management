@@ -28,6 +28,13 @@ public class GlobalResponseAdvice implements ResponseBodyAdvice<Object> {
             @NonNull ServerHttpRequest request,
             @NonNull ServerHttpResponse response) {
 
+        String path = request.getURI().getPath();
+        if (path.startsWith("/v3/api-docs")
+                || path.startsWith("/swagger-ui")
+                || path.startsWith("/actuator")) {
+            return body;
+        }
+
         if (body instanceof ApiResponse<?> || body instanceof ErrorResponse) {
             return body;
         }
