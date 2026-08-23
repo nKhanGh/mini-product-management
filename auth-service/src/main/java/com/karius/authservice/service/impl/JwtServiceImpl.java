@@ -13,6 +13,7 @@ import com.nimbusds.jwt.SignedJWT;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Date;
@@ -40,7 +41,7 @@ public class JwtServiceImpl implements JwtService {
         try {
             JWTClaimsSet claims = new JWTClaimsSet.Builder()
                     .jwtID(UUID.randomUUID().toString())
-                    .subject(user.getEmail())
+                    .subject(user.getId().toString())
                     .issueTime(new Date())
                     .expirationTime(
                             Date.from(
@@ -59,7 +60,7 @@ public class JwtServiceImpl implements JwtService {
             );
 
             signedJWT.sign(
-                    new MACSigner(signerKey.getBytes())
+                    new MACSigner(signerKey.getBytes(StandardCharsets.UTF_8))
             );
 
             return signedJWT.serialize();
