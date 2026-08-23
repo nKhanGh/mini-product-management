@@ -6,6 +6,7 @@ import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.time.Instant;
+import java.util.UUID;
 
 @Getter
 @Setter
@@ -16,10 +17,11 @@ import java.time.Instant;
 public class UserSession {
 
     @Id
-    private String id;
+    @Builder.Default
+    private UUID id = UUID.randomUUID();
 
     @Indexed
-    private String userId;
+    private UUID userId;
 
     @Indexed(unique = true)
     private String refreshTokenHash;
