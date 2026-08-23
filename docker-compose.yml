@@ -6,6 +6,13 @@ services:
       - "4566:4566"
     environment:
       SERVICES: sqs
+    volumes:
+      - ./localstack/init-sqs.sh:/etc/localstack/init/ready.d/init-sqs.sh:ro
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:4566/_localstack/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
     networks:
       - mini-product-network
 
@@ -20,11 +27,37 @@ services:
       MONGO_INITDB_DATABASE: auth_db
     volumes:
       - auth-mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--username", "root", "--password", "root", "--authenticationDatabase", "admin", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - mini-product-network
+
+  user-mongodb:
+    image: mongo:7.0
+    container_name: mini-product-user-mongodb
+    ports:
+      - "27018:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD: root
+      MONGO_INITDB_DATABASE: user_db
+    volumes:
+      - user-mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--username", "root", "--password", "root", "--authenticationDatabase", "admin", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
     networks:
       - mini-product-network
 
 volumes:
   auth-mongo-data:
+
+  user-mongo-data:
 
 networks:
   mini-product-network:
