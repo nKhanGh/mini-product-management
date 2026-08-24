@@ -60,6 +60,12 @@ public enum ErrorCode {
             HttpStatus.BAD_REQUEST
     ),
 
+    CONFLICT(
+            "COMMON_005",
+            "The resource was changed by another request",
+            HttpStatus.CONFLICT
+    ),
+
     INTERNAL_SERVER_ERROR(
             "COMMON_999",
             "Internal server error",
