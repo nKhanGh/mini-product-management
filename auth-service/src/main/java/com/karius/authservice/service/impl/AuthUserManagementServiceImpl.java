@@ -60,9 +60,9 @@ public class AuthUserManagementServiceImpl implements AuthUserManagementService 
             user.getRoles().remove(request.role());
         }
 
-        userRepository.save(user);
-
         revokeSessions(userId);
+
+        userRepository.save(user);
 
         return map(user);
     }
@@ -74,9 +74,9 @@ public class AuthUserManagementServiceImpl implements AuthUserManagementService 
 
         user.setActive(false);
 
-        userRepository.save(user);
-
         revokeSessions(userId);
+
+        userRepository.save(user);
 
         return map(user);
     }

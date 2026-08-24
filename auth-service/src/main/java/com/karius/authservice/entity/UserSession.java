@@ -26,6 +26,12 @@ public class UserSession {
     @Indexed(unique = true)
     private String refreshTokenHash;
 
+    @Indexed(unique = true)
+    private String accessTokenId;
+
+    @Indexed
+    private Instant accessTokenExpiresAt;
+
     @Indexed
     private Instant expiresAt;
 

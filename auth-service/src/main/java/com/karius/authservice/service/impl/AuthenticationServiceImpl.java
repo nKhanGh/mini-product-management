@@ -12,6 +12,7 @@ import com.karius.authservice.repository.UserSessionRepository;
 import com.karius.authservice.service.AuthenticationService;
 import com.karius.authservice.service.JwtService;
 import com.karius.authservice.service.model.TokenPair;
+import com.karius.authservice.service.model.IssuedAccessToken;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -151,7 +152,7 @@ public class AuthenticationServiceImpl
 
     private TokenPair createSession(AuthUser user) {
 
-        String accessToken =
+        IssuedAccessToken accessToken =
                 jwtService.generateAccessToken(user);
 
         String refreshToken =
@@ -169,6 +170,8 @@ public class AuthenticationServiceImpl
                 UserSession.builder()
                         .userId(user.getId())
                         .refreshTokenHash(refreshTokenHash)
+                        .accessTokenId(accessToken.tokenId())
+                        .accessTokenExpiresAt(accessToken.expiresAt())
                         .expiresAt(expiresAt)
                         .revokedAt(null)
                         .build();
@@ -176,7 +179,7 @@ public class AuthenticationServiceImpl
         userSessionRepository.save(session);
 
         return new TokenPair(
-                accessToken,
+                accessToken.value(),
                 refreshToken,
                 expiresAt
         );
