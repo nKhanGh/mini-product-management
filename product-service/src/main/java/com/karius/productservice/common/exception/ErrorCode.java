@@ -66,6 +66,24 @@ public enum ErrorCode {
             HttpStatus.INTERNAL_SERVER_ERROR
     ), PRODUCT_NOT_FOUND("PRODUCT_001", "Product not found" , HttpStatus.NOT_FOUND),
 
+    PRODUCT_NOT_AVAILABLE(
+            "PRODUCT_002",
+            "Product is not available",
+            HttpStatus.CONFLICT
+    ),
+
+    INSUFFICIENT_STOCK(
+            "PRODUCT_003",
+            "Insufficient stock",
+            HttpStatus.CONFLICT
+    ),
+
+    STOCK_RESERVATION_CONFLICT(
+            "PRODUCT_004",
+            "Stock reservation conflict",
+            HttpStatus.CONFLICT
+    ),
+
     INVALID_CURSOR("COMMON_003", "Invalid cursor" ,  HttpStatus.BAD_REQUEST),
     INVALID_PAGE_SIZE("COMMON_004", "Invalid page size", HttpStatus.BAD_REQUEST );
 

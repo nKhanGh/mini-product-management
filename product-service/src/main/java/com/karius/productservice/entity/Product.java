@@ -10,6 +10,8 @@ import org.springframework.data.mongodb.core.mapping.Document;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.HashSet;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
@@ -42,6 +44,10 @@ public class Product {
     @Builder.Default
     private Set<UUID> processedStockEventIds =
             new HashSet<>();
+
+    @Builder.Default
+    private List<StockReservation> stockReservations =
+            new ArrayList<>();
 
     private boolean isPublic;
 
