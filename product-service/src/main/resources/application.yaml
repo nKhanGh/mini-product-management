@@ -4,3 +4,4 @@ spring:
   config:
     import:
       - configserver:http://localhost:8888
+      - optional:file:.env[.properties]
