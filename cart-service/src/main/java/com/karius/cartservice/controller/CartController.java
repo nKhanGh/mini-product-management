@@ -31,14 +31,14 @@ public class CartController {
         );
     }
 
-//    @GetMapping
-//    @PreAuthorize("hasRole('CUSTOMER')")
-//    public CartResponse getCart(
-//            Authentication authentication
-//    ) {
-//        return cartService.getCart(authentication);
-//    }
-//
+    @GetMapping
+    @PreAuthorize("hasRole('CUSTOMER')")
+    public CartResponse getCart(
+            Authentication authentication
+    ) {
+        return cartService.getCart(authentication);
+    }
+
     @DeleteMapping("/items/{productId}")
     @PreAuthorize("hasRole('CUSTOMER')")
     public CartResponse removeItem(

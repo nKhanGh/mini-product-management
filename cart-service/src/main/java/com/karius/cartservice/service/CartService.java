@@ -15,4 +15,8 @@ public interface CartService {
             UUID productId,
             Authentication authentication
     );
+
+    CartResponse getCart(
+            Authentication authentication
+    );
 }

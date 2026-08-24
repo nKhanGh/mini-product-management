@@ -224,6 +224,28 @@ public class CartServiceImpl implements CartService {
         return toResponse(cart);
     }
 
+    @Override
+    public CartResponse getCart(
+            Authentication authentication
+    ) {
+
+        UUID userId =
+                UUID.fromString(
+                        authentication.getName()
+                );
+
+        return cartRepository
+                .findByUserId(userId)
+                .map(this::toResponse)
+                .orElseGet(
+                        () -> new CartResponse(
+                                userId,
+                                List.of(),
+                                BigDecimal.ZERO
+                        )
+                );
+    }
+
     private Cart createCart(UUID userId) {
 
         Instant now = Instant.now();
