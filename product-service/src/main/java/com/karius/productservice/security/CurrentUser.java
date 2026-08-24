@@ -1,6 +1,7 @@
 package com.karius.productservice.security;
 
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
 
 import java.util.Set;
 import java.util.UUID;
@@ -19,7 +20,7 @@ public record CurrentUser(
         Set<String> roles =
                 authentication.getAuthorities()
                         .stream()
-                        .map(a -> a.getAuthority())
+                        .map(GrantedAuthority::getAuthority)
                         .collect(Collectors.toSet());
 
         return new CurrentUser(userId, roles);

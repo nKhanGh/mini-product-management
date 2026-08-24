@@ -2,6 +2,7 @@ package com.karius.productservice.service.impl;
 
 import com.karius.productservice.common.exception.AppException;
 import com.karius.productservice.common.exception.ErrorCode;
+import com.karius.productservice.common.response.PageResponse;
 import com.karius.productservice.dto.request.ChangeVisibilityRequest;
 import com.karius.productservice.dto.request.CreateProductRequest;
 import com.karius.productservice.dto.request.CreateProductVersionRequest;
@@ -10,13 +11,14 @@ import com.karius.productservice.dto.response.ProductResponse;
 import com.karius.productservice.dto.response.ProductVersionResponse;
 import com.karius.productservice.entity.Product;
 import com.karius.productservice.entity.ProductVersion;
+import com.karius.productservice.repository.ProductQueryRepository;
 import com.karius.productservice.repository.ProductRepository;
 import com.karius.productservice.repository.ProductVersionRepository;
 import com.karius.productservice.security.CurrentUser;
 import com.karius.productservice.service.ProductService;
+import com.karius.productservice.service.model.ProductCursor;
+import com.karius.productservice.utils.CursorCodec;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 
@@ -29,6 +31,8 @@ import java.util.UUID;
 public class ProductServiceImpl implements ProductService {
     private final ProductRepository productRepository;
     private final ProductVersionRepository productVersionRepository;
+    private final ProductQueryRepository productQueryRepository;
+    private final CursorCodec cursorCodec;
 
     @Override
     public ProductResponse create(CreateProductRequest request, Authentication authentication) {
@@ -75,43 +79,6 @@ public class ProductServiceImpl implements ProductService {
 
         return toResponse(product);
     }
-
-//    public Page<ProductResponse> getProducts(
-//            Pageable pageable,
-//            Authentication authentication
-//    ) {
-//
-//        CurrentUser user =
-//                CurrentUser.from(authentication);
-//
-//        Page<Product> products;
-//
-//        if (user.isAdmin()) {
-//
-//            products =
-//                    productRepository
-//                            .findAllByIsDeletedFalse(pageable);
-//
-//        } else if (user.isManager()) {
-//
-//            products =
-//                    productRepository
-//                            .findVisibleForManager(
-//                                    user.userId(),
-//                                    pageable
-//                            );
-//
-//        } else {
-//
-//            products =
-//                    productRepository
-//                            .findAllByIsPublicTrueAndIsDeletedFalse(
-//                                    pageable
-//                            );
-//        }
-//
-//        return products.map(this::toResponse);
-//    }
 
     @Override
     public ProductResponse getProduct(
@@ -277,6 +244,74 @@ public class ProductServiceImpl implements ProductService {
         product.setUpdatedAt(Instant.now());
 
         productRepository.save(product);
+    }
+
+    @Override
+    public PageResponse<ProductResponse> getProducts(
+            String cursor,
+            int size,
+            Authentication authentication
+    ) {
+
+        if (size < 1 || size > 100) {
+            throw new AppException(
+                    ErrorCode.INVALID_PAGE_SIZE
+            );
+        }
+
+        CurrentUser currentUser =
+                CurrentUser.from(authentication);
+
+        ProductCursor productCursor =
+                cursorCodec.decode(cursor);
+
+        // lấy dư 1 record để biết còn trang sau không
+        List<Product> products =
+                productQueryRepository.findVisibleProducts(
+                        currentUser,
+                        productCursor,
+                        size + 1
+                );
+
+        boolean hasNext =
+                products.size() > size;
+
+        if (hasNext) {
+            products =
+                    products.subList(
+                            0,
+                            size
+                    );
+        }
+
+        String nextCursor = null;
+
+        if (hasNext && !products.isEmpty()) {
+
+            Product lastProduct =
+                    products.getLast();
+
+            nextCursor =
+                    cursorCodec.encode(
+                            new ProductCursor(
+                                    lastProduct.getCreatedAt(),
+                                    lastProduct.getId()
+                            )
+                    );
+        }
+
+        List<ProductResponse> content =
+                products.stream()
+                        .map(this::toResponse)
+                        .toList();
+
+        return PageResponse
+                .<ProductResponse>builder()
+                .content(content)
+                .nextCursor(nextCursor)
+                .hasNext(hasNext)
+                .size(content.size())
+                .build();
     }
 
     private ProductVersionResponse toVersionResponse(ProductVersion version) {

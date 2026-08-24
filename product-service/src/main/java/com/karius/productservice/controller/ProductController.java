@@ -1,5 +1,6 @@
 package com.karius.productservice.controller;
 
+import com.karius.productservice.common.response.PageResponse;
 import com.karius.productservice.dto.request.ChangeVisibilityRequest;
 import com.karius.productservice.dto.request.CreateProductRequest;
 import com.karius.productservice.dto.request.CreateProductVersionRequest;
@@ -106,6 +107,24 @@ public class ProductController {
             @PathVariable UUID productId
     ) {
         productService.delete(productId);
+    }
+
+    @GetMapping
+    public PageResponse<ProductResponse> getProducts(
+            @RequestParam(required = false)
+            String cursor,
+
+            @RequestParam(defaultValue = "20")
+            int size,
+
+            Authentication authentication
+    ) {
+
+        return productService.getProducts(
+                cursor,
+                size,
+                authentication
+        );
     }
 
 

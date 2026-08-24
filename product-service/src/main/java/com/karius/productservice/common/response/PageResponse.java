@@ -1,11 +1,14 @@
 package com.karius.productservice.common.response;
 
+import lombok.Builder;
+
 import java.util.List;
 
-public class PageResponse<T> {
-    private List<T> items;
-    private int page;
-    private int size;
-    private long totalElements;
-    private int totalPages;
+@Builder
+public record PageResponse<T>(
+        List<T> content,
+        String nextCursor,
+        boolean hasNext,
+        int size
+) {
 }

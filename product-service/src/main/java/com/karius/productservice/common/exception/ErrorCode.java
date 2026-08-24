@@ -64,7 +64,10 @@ public enum ErrorCode {
             "COMMON_999",
             "Internal server error",
             HttpStatus.INTERNAL_SERVER_ERROR
-    ), PRODUCT_NOT_FOUND("PRODUCT_001", "Product not found" , HttpStatus.NOT_FOUND);
+    ), PRODUCT_NOT_FOUND("PRODUCT_001", "Product not found" , HttpStatus.NOT_FOUND),
+
+    INVALID_CURSOR("COMMON_003", "Invalid cursor" ,  HttpStatus.BAD_REQUEST),
+    INVALID_PAGE_SIZE("COMMON_004", "Invalid page size", HttpStatus.BAD_REQUEST );
 
     private final String code;
     private final String message;

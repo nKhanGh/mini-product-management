@@ -1,5 +1,6 @@
 package com.karius.productservice.service;
 
+import com.karius.productservice.common.response.PageResponse;
 import com.karius.productservice.dto.request.ChangeVisibilityRequest;
 import com.karius.productservice.dto.request.CreateProductRequest;
 import com.karius.productservice.dto.request.CreateProductVersionRequest;
@@ -15,10 +16,11 @@ import java.util.UUID;
 
 public interface ProductService {
     ProductResponse create(CreateProductRequest request, Authentication authentication);
-//    Page<ProductResponse> getProducts(
-//            Pageable pageable,
-//            Authentication authentication
-//    );
+    PageResponse<ProductResponse> getProducts(
+            String cursor,
+            int size,
+            Authentication authentication
+    );
     ProductResponse getProduct(
             UUID productId,
             Authentication authentication
