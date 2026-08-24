@@ -1,34 +1,17 @@
 services:
-  localstack:
-    image: localstack/localstack:4.14.0
-    container_name: mini-product-localstack
-    ports:
-      - "4566:4566"
-    environment:
-      SERVICES: sqs
-    volumes:
-      - ./localstack/init-sqs.sh:/etc/localstack/init/ready.d/init-sqs.sh:ro
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:4566/_localstack/health"]
-      interval: 10s
-      timeout: 5s
-      retries: 10
-    networks:
-      - mini-product-network
-
   auth-mongodb:
     image: mongo:7.0
     container_name: mini-product-auth-mongodb
     ports:
-      - "27017:27017"
+      - "127.0.0.1:27017:27017"
     environment:
-      MONGO_INITDB_ROOT_USERNAME: root
-      MONGO_INITDB_ROOT_PASSWORD: root
+      MONGO_INITDB_ROOT_USERNAME: ${AUTH_MONGO_ROOT_USERNAME:-root}
+      MONGO_INITDB_ROOT_PASSWORD: ${AUTH_MONGO_ROOT_PASSWORD:?Set AUTH_MONGO_ROOT_PASSWORD}
       MONGO_INITDB_DATABASE: auth_db
     volumes:
       - auth-mongo-data:/data/db
     healthcheck:
-      test: ["CMD", "mongosh", "--quiet", "--username", "root", "--password", "root", "--authenticationDatabase", "admin", "--eval", "db.adminCommand('ping').ok"]
+      test: ["CMD-SHELL", "mongosh --quiet --username \"$${MONGO_INITDB_ROOT_USERNAME}\" --password \"$${MONGO_INITDB_ROOT_PASSWORD}\" --authenticationDatabase admin --eval \"db.adminCommand('ping').ok\""]
       interval: 10s
       timeout: 5s
       retries: 10
@@ -42,13 +25,13 @@ services:
     ports:
       - "127.0.0.1:27019:27019"
     environment:
-      MONGO_INITDB_ROOT_USERNAME: root
-      MONGO_INITDB_ROOT_PASSWORD: root
+      MONGO_INITDB_ROOT_USERNAME: ${PRODUCT_MONGO_ROOT_USERNAME:-root}
+      MONGO_INITDB_ROOT_PASSWORD: ${PRODUCT_MONGO_ROOT_PASSWORD:?Set PRODUCT_MONGO_ROOT_PASSWORD}
       MONGO_INITDB_DATABASE: product_db
     volumes:
       - product-mongo-data:/data/db
     healthcheck:
-      test: ["CMD-SHELL", "mongosh --quiet --port 27019 --username root --password root --authenticationDatabase admin --eval \"try { rs.status().ok } catch (error) { rs.initiate({_id:'product-rs',members:[{_id:0,host:'localhost:27019'}]}).ok }\" | grep 1"]
+      test: ["CMD-SHELL", "mongosh --quiet --port 27019 --username \"$${MONGO_INITDB_ROOT_USERNAME}\" --password \"$${MONGO_INITDB_ROOT_PASSWORD}\" --authenticationDatabase admin --eval \"try { rs.status().ok } catch (error) { rs.initiate({_id:'product-rs',members:[{_id:0,host:'localhost:27019'}]}).ok }\" | grep 1"]
       interval: 10s
       timeout: 5s
       retries: 20
@@ -59,15 +42,15 @@ services:
     image: mongo:7.0
     container_name: mini-product-user-mongodb
     ports:
-      - "27018:27017"
+      - "127.0.0.1:27018:27017"
     environment:
-      MONGO_INITDB_ROOT_USERNAME: root
-      MONGO_INITDB_ROOT_PASSWORD: root
+      MONGO_INITDB_ROOT_USERNAME: ${USER_MONGO_ROOT_USERNAME:-root}
+      MONGO_INITDB_ROOT_PASSWORD: ${USER_MONGO_ROOT_PASSWORD:?Set USER_MONGO_ROOT_PASSWORD}
       MONGO_INITDB_DATABASE: user_db
     volumes:
       - user-mongo-data:/data/db
     healthcheck:
-      test: ["CMD", "mongosh", "--quiet", "--username", "root", "--password", "root", "--authenticationDatabase", "admin", "--eval", "db.adminCommand('ping').ok"]
+      test: ["CMD-SHELL", "mongosh --quiet --username \"$${MONGO_INITDB_ROOT_USERNAME}\" --password \"$${MONGO_INITDB_ROOT_PASSWORD}\" --authenticationDatabase admin --eval \"db.adminCommand('ping').ok\""]
       interval: 10s
       timeout: 5s
       retries: 10
@@ -78,13 +61,18 @@ services:
     image: mongo:7.0
     container_name: mini-product-cart-mongodb
     ports:
-      - "27020:27017"
+      - "127.0.0.1:27020:27017"
     environment:
-      MONGO_INITDB_ROOT_USERNAME: root
-      MONGO_INITDB_ROOT_PASSWORD: root
+      MONGO_INITDB_ROOT_USERNAME: ${CART_MONGO_ROOT_USERNAME:-root}
+      MONGO_INITDB_ROOT_PASSWORD: ${CART_MONGO_ROOT_PASSWORD:?Set CART_MONGO_ROOT_PASSWORD}
       MONGO_INITDB_DATABASE: cart_db
     volumes:
       - cart-mongo-data:/data/db
+    healthcheck:
+      test: ["CMD-SHELL", "mongosh --quiet --username \"$${MONGO_INITDB_ROOT_USERNAME}\" --password \"$${MONGO_INITDB_ROOT_PASSWORD}\" --authenticationDatabase admin --eval \"db.adminCommand('ping').ok\""]
+      interval: 10s
+      timeout: 5s
+      retries: 10
     networks:
       - mini-product-network
 

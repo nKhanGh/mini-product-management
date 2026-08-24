@@ -1,0 +1,27 @@
+spring:
+  application:
+    name: cart-service
+  cloud:
+    config:
+      enabled: false
+      username: test-client
+      password: test-password
+  config:
+    import: optional:configserver:http://localhost:8888
+  mongodb:
+    uri: mongodb://localhost:27020/cart_service_test
+  data:
+    mongodb:
+      auto-index-creation: false
+
+jwt:
+  signer-key: test-signing-key-must-be-at-least-sixty-four-bytes-long-1234567890
+
+services:
+  auth:
+    url: http://localhost:8081
+  product:
+    url: http://localhost:8083
+
+security:
+  internal-service-key: test-internal-service-key

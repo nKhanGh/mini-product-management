@@ -1,13 +1,26 @@
 spring:
   application:
     name: config-server
+  profiles:
+    default: git
+  security:
+    user:
+      name: ${CONFIG_SERVER_USERNAME:config-client}
+      password: ${CONFIG_SERVER_PASSWORD}
+
+server:
+  port: 8888
+
+---
+spring:
+  config:
+    activate:
+      on-profile: git
   cloud:
     config:
       server:
         git:
-          uri: ${CONFIG_REPO_URI:https://github.com/nKhanGh/mini-product-config}
-          default-label: main
-
-server:
-  port: 8888
+          uri: ${CONFIG_REPO_URI}
+          default-label: ${CONFIG_REPO_LABEL}
+          clone-on-start: true
 

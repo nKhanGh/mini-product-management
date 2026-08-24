@@ -4,6 +4,8 @@ spring:
   cloud:
     config:
       enabled: false
+      username: test-client
+      password: test-password
   config:
     import: optional:configserver:http://localhost:8888
   mongodb:

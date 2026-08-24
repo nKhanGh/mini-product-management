@@ -1,7 +1,14 @@
 spring:
   application:
     name: cart-service
+  cloud:
+    config:
+      username: ${CONFIG_SERVER_USERNAME:config-client}
+      password: ${CONFIG_SERVER_PASSWORD}
   config:
     import:
-      - configserver:http://localhost:8888
+      - configserver:${CONFIG_SERVER_URL:http://localhost:8888}
       - optional:file:.env[.properties]
+
+security:
+  internal-service-key: ${INTERNAL_SERVICE_KEY}
