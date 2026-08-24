@@ -42,6 +42,12 @@ public enum ErrorCode {
             HttpStatus.BAD_REQUEST
     ),
 
+    LAST_ACTIVE_ADMIN(
+            "AUTH_008",
+            "At least one active admin must remain",
+            HttpStatus.CONFLICT
+    ),
+
     ACCESS_DENIED(
             "AUTH_006",
             "You do not have permission",

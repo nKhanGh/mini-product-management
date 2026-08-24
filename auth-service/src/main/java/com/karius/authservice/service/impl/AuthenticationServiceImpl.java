@@ -22,6 +22,7 @@ import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Service;
+import org.springframework.dao.DuplicateKeyException;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -32,6 +33,7 @@ import java.util.Base64;
 import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.Set;
+import java.util.Locale;
 
 @Service
 @RequiredArgsConstructor
@@ -50,17 +52,20 @@ public class AuthenticationServiceImpl
     @Override
     public TokenPair register(RegisterRequest request) {
 
-        if (userRepository.existsByEmail(request.email())) {
+        String email = normalizeEmail(request.email());
+        String username = request.username().trim();
+
+        if (userRepository.existsByEmailIgnoreCase(email)) {
             throw new AppException(ErrorCode.USER_ALREADY_EXISTS);
         }
 
-        if (userRepository.existsByUsername(request.username())) {
+        if (userRepository.existsByUsernameIgnoreCase(username)) {
             throw new AppException(ErrorCode.USER_ALREADY_EXISTS);
         }
 
         AuthUser user = AuthUser.builder()
-                .username(request.username())
-                .email(request.email())
+                .username(username)
+                .email(email)
                 .password(
                         passwordEncoder.encode(request.password())
                 )
@@ -68,15 +73,20 @@ public class AuthenticationServiceImpl
                 .active(true)
                 .build();
 
-        user = userRepository.save(user);
+        try {
+            user = userRepository.save(user);
+        } catch (DuplicateKeyException exception) {
+            throw new AppException(ErrorCode.USER_ALREADY_EXISTS);
+        }
 
         return createSession(user);
     }
 
     @Override
     public TokenPair login(LoginRequest request) {
+        String email = normalizeEmail(request.email());
         AuthUser user = userRepository
-                .findByEmail(request.email())
+                .findByEmailIgnoreCase(email)
                 .orElseThrow(
                         () -> new AppException(
                                 ErrorCode.INVALID_CREDENTIALS
@@ -233,5 +243,9 @@ public class AuthenticationServiceImpl
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException(e);
         }
+    }
+
+    private String normalizeEmail(String email) {
+        return email.trim().toLowerCase(Locale.ROOT);
     }
 }

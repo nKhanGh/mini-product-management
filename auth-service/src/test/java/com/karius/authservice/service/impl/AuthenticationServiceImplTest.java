@@ -60,7 +60,7 @@ class AuthenticationServiceImplTest {
                 "missing@example.com",
                 "password"
         );
-        when(userRepository.findByEmail(request.email()))
+        when(userRepository.findByEmailIgnoreCase(request.email()))
                 .thenReturn(Optional.empty());
 
         AppException exception = assertThrows(
@@ -84,7 +84,7 @@ class AuthenticationServiceImplTest {
                 .active(true)
                 .build();
 
-        when(userRepository.findByEmail("user@example.com"))
+        when(userRepository.findByEmailIgnoreCase("user@example.com"))
                 .thenReturn(Optional.of(user));
         when(passwordEncoder.matches("password", "encoded"))
                 .thenReturn(true);

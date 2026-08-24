@@ -7,13 +7,15 @@ import jakarta.validation.constraints.Size;
 public record RegisterRequest(
 
         @NotBlank
+        @Size(min = 3, max = 50)
         String username,
 
         @Email
         @NotBlank
+        @Size(max = 254)
         String email,
 
         @NotBlank
-        @Size(min = 6)
+        @Size(min = 12, max = 64)
         String password
 ) {}

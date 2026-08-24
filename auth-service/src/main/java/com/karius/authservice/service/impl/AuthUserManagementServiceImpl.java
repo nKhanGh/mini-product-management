@@ -41,7 +41,7 @@ public class AuthUserManagementServiceImpl implements AuthUserManagementService 
     }
 
     @Override
-    public AuthUserResponse changeRole(
+    public synchronized AuthUserResponse changeRole(
             UUID userId,
             RoleChangeRequest request
     ) {
@@ -53,6 +53,17 @@ public class AuthUserManagementServiceImpl implements AuthUserManagementService 
         }
 
         AuthUser user = getById(userId);
+
+        if (!user.isActive()) {
+            throw new AppException(ErrorCode.USER_DEACTIVATED);
+        }
+
+        if (request.operation() == RoleOperation.REVOKE
+                && request.role() == UserRole.ADMIN
+                && user.getRoles().contains(UserRole.ADMIN)
+                && isLastActiveAdmin()) {
+            throw new AppException(ErrorCode.LAST_ACTIVE_ADMIN);
+        }
 
         if (request.operation() == RoleOperation.ASSIGN) {
             user.getRoles().add(request.role());
@@ -68,9 +79,15 @@ public class AuthUserManagementServiceImpl implements AuthUserManagementService 
     }
 
     @Override
-    public AuthUserResponse deactivate(UUID userId) {
+    public synchronized AuthUserResponse deactivate(UUID userId) {
 
         AuthUser user = getById(userId);
+
+        if (user.getRoles().contains(UserRole.ADMIN)
+                && user.isActive()
+                && isLastActiveAdmin()) {
+            throw new AppException(ErrorCode.LAST_ACTIVE_ADMIN);
+        }
 
         user.setActive(false);
 
@@ -90,6 +107,11 @@ public class AuthUserManagementServiceImpl implements AuthUserManagementService 
         if (!sessions.isEmpty()) {
             userSessionRepository.saveAll(sessions);
         }
+    }
+
+    private boolean isLastActiveAdmin() {
+        return userRepository
+                .countByRolesContainingAndActiveTrue(UserRole.ADMIN) <= 1;
     }
 
     private AuthUser getById(UUID id) {
