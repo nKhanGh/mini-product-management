@@ -64,7 +64,7 @@ public enum ErrorCode {
             "COMMON_999",
             "Internal server error",
             HttpStatus.INTERNAL_SERVER_ERROR
-    );
+    ), PRODUCT_NOT_FOUND("PRODUCT_001", "Product not found" , HttpStatus.NOT_FOUND);
 
     private final String code;
     private final String message;

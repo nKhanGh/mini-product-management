@@ -2,8 +2,20 @@ package com.karius.productservice.service;
 
 import com.karius.productservice.dto.request.CreateProductRequest;
 import com.karius.productservice.dto.response.ProductResponse;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.Authentication;
+
+import java.util.UUID;
 
 public interface ProductService {
     ProductResponse create(CreateProductRequest request, Authentication authentication);
+//    Page<ProductResponse> getProducts(
+//            Pageable pageable,
+//            Authentication authentication
+//    );
+    ProductResponse getProduct(
+            UUID productId,
+            Authentication authentication
+    );
 }

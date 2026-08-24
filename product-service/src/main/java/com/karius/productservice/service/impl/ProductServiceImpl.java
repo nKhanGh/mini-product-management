@@ -1,5 +1,7 @@
 package com.karius.productservice.service.impl;
 
+import com.karius.productservice.common.exception.AppException;
+import com.karius.productservice.common.exception.ErrorCode;
 import com.karius.productservice.dto.request.CreateProductRequest;
 import com.karius.productservice.dto.response.ProductResponse;
 import com.karius.productservice.entity.Product;
@@ -9,6 +11,8 @@ import com.karius.productservice.repository.ProductVersionRepository;
 import com.karius.productservice.security.CurrentUser;
 import com.karius.productservice.service.ProductService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 
@@ -67,6 +71,94 @@ public class ProductServiceImpl implements ProductService {
         return toResponse(product);
     }
 
+//    public Page<ProductResponse> getProducts(
+//            Pageable pageable,
+//            Authentication authentication
+//    ) {
+//
+//        CurrentUser user =
+//                CurrentUser.from(authentication);
+//
+//        Page<Product> products;
+//
+//        if (user.isAdmin()) {
+//
+//            products =
+//                    productRepository
+//                            .findAllByIsDeletedFalse(pageable);
+//
+//        } else if (user.isManager()) {
+//
+//            products =
+//                    productRepository
+//                            .findVisibleForManager(
+//                                    user.userId(),
+//                                    pageable
+//                            );
+//
+//        } else {
+//
+//            products =
+//                    productRepository
+//                            .findAllByIsPublicTrueAndIsDeletedFalse(
+//                                    pageable
+//                            );
+//        }
+//
+//        return products.map(this::toResponse);
+//    }
+
+    public ProductResponse getProduct(
+            UUID productId,
+            Authentication authentication
+    ) {
+
+        Product product =
+                getExistingProduct(productId);
+
+        CurrentUser user =
+                CurrentUser.from(authentication);
+
+        if (user.isAdmin()) {
+            return toResponse(product);
+        }
+
+        if (product.isPublic()) {
+            return toResponse(product);
+        }
+
+        if (
+                user.isManager()
+                        && product.getOwnerId().equals(user.userId())
+        ) {
+            return toResponse(product);
+        }
+
+        throw new AppException(
+                ErrorCode.ACCESS_DENIED
+        );
+    }
+
+    private Product getExistingProduct(UUID productId) {
+
+        Product product =
+                productRepository
+                        .findById(productId)
+                        .orElseThrow(
+                                () -> new AppException(
+                                        ErrorCode.PRODUCT_NOT_FOUND
+                                )
+                        );
+
+        if (product.isDeleted()) {
+            throw new AppException(
+                    ErrorCode.PRODUCT_NOT_FOUND
+            );
+        }
+
+        return product;
+    }
+
     private ProductResponse toResponse(Product product) {
         return new ProductResponse(
                 product.getId(),
@@ -82,4 +174,6 @@ public class ProductServiceImpl implements ProductService {
                 product.getUpdatedAt()
         );
     }
+
+
 }
