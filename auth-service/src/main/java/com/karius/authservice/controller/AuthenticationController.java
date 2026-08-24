@@ -92,4 +92,22 @@ public class AuthenticationController {
                         )
                 );
     }
+
+    @PostMapping("/logout")
+    public ResponseEntity<Void> logout(
+            @CookieValue(
+                    name = "refreshToken",
+                    required = false
+            ) String refreshToken
+    ) {
+        authenticationService.logout(refreshToken);
+
+        return ResponseEntity
+                .noContent()
+                .header(
+                        HttpHeaders.SET_COOKIE,
+                        cookieManager.clear().toString()
+                )
+                .build();
+    }
 }

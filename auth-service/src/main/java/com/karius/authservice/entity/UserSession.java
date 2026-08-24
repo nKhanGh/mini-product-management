@@ -32,7 +32,7 @@ public class UserSession {
     @Indexed
     private Instant accessTokenExpiresAt;
 
-    @Indexed
+    @Indexed(expireAfter = "0s")
     private Instant expiresAt;
 
     private Instant revokedAt;

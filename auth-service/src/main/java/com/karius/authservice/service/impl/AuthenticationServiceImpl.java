@@ -16,6 +16,11 @@ import com.karius.authservice.service.model.IssuedAccessToken;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.data.mongodb.core.FindAndModifyOptions;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Criteria;
+import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Service;
 
 import java.nio.charset.StandardCharsets;
@@ -37,6 +42,7 @@ public class AuthenticationServiceImpl
     private final UserSessionRepository userSessionRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final MongoTemplate mongoTemplate;
 
     @Value("${jwt.refresh-duration}")
     private long refreshDuration;
@@ -102,17 +108,7 @@ public class AuthenticationServiceImpl
         String refreshTokenHash =
                 hashRefreshToken(refreshToken);
 
-        UserSession oldSession =
-                userSessionRepository
-                        .findByRefreshTokenHashAndRevokedAtIsNullAndExpiresAtAfter(
-                                refreshTokenHash,
-                                Instant.now()
-                        )
-                        .orElseThrow(
-                                () -> new AppException(
-                                        ErrorCode.INVALID_TOKEN
-                                )
-                        );
+        UserSession oldSession = consumeRefreshSession(refreshTokenHash);
 
         AuthUser user = userRepository
                 .findById(oldSession.getUserId())
@@ -128,15 +124,53 @@ public class AuthenticationServiceImpl
             );
         }
 
-        oldSession.setRevokedAt(
-                Instant.now()
-        );
-
-        userSessionRepository.save(
-                oldSession
-        );
-
         return createSession(user);
+    }
+
+    @Override
+    public void logout(String refreshToken) {
+        if (refreshToken == null || refreshToken.isBlank()) {
+            return;
+        }
+
+        String refreshTokenHash = hashRefreshToken(refreshToken);
+        Query query = Query.query(
+                Criteria.where("refreshTokenHash")
+                        .is(refreshTokenHash)
+                        .and("revokedAt")
+                        .is(null)
+        );
+
+        mongoTemplate.updateFirst(
+                query,
+                new Update().set("revokedAt", Instant.now()),
+                UserSession.class
+        );
+    }
+
+    private UserSession consumeRefreshSession(String refreshTokenHash) {
+        Instant now = Instant.now();
+        Query query = Query.query(
+                Criteria.where("refreshTokenHash")
+                        .is(refreshTokenHash)
+                        .and("revokedAt")
+                        .is(null)
+                        .and("expiresAt")
+                        .gt(now)
+        );
+
+        UserSession session = mongoTemplate.findAndModify(
+                query,
+                new Update().set("revokedAt", now),
+                FindAndModifyOptions.options().returnNew(false),
+                UserSession.class
+        );
+
+        if (session == null) {
+            throw new AppException(ErrorCode.INVALID_TOKEN);
+        }
+
+        return session;
     }
 
     private String generateRefreshToken() {
