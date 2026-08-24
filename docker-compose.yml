@@ -68,12 +68,28 @@ services:
     networks:
       - mini-product-network
 
+  cart-mongodb:
+    image: mongo:7.0
+    container_name: mini-product-cart-mongodb
+    ports:
+      - "27020:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD: root
+      MONGO_INITDB_DATABASE: cart_db
+    volumes:
+      - cart-mongo-data:/data/db
+    networks:
+      - mini-product-network
+
 volumes:
   auth-mongo-data:
 
   user-mongo-data:
 
   product-mongo-data:
+
+  cart-mongo-data:
 
 networks:
   mini-product-network:
