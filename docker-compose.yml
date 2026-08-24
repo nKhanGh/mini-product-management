@@ -38,14 +38,20 @@ services:
   product-mongodb:
     image: mongo:7.0
     container_name: mini-product-product-mongodb
+    command: ["mongod", "--replSet", "product-rs", "--bind_ip_all", "--port", "27019"]
     ports:
-      - "27019:27017"
+      - "127.0.0.1:27019:27019"
     environment:
       MONGO_INITDB_ROOT_USERNAME: root
       MONGO_INITDB_ROOT_PASSWORD: root
       MONGO_INITDB_DATABASE: product_db
     volumes:
       - product-mongo-data:/data/db
+    healthcheck:
+      test: ["CMD-SHELL", "mongosh --quiet --port 27019 --username root --password root --authenticationDatabase admin --eval \"try { rs.status().ok } catch (error) { rs.initiate({_id:'product-rs',members:[{_id:0,host:'localhost:27019'}]}).ok }\" | grep 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
     networks:
       - mini-product-network
 

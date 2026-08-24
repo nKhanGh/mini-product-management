@@ -29,6 +29,7 @@ public class ProductController {
 
     @PostMapping
     @PreAuthorize("hasAnyRole('MANAGER', 'ADMIN')")
+    @ResponseStatus(HttpStatus.CREATED)
     public ProductResponse create(
             @Valid @RequestBody CreateProductRequest request,
             Authentication authentication
@@ -77,6 +78,7 @@ public class ProductController {
 
     @PostMapping("/{productId}/versions")
     @PreAuthorize("hasAnyRole('MANAGER', 'ADMIN')")
+    @ResponseStatus(HttpStatus.CREATED)
     public ProductVersionResponse createVersion(
             @PathVariable UUID productId,
             @Valid @RequestBody CreateProductVersionRequest request,
@@ -130,9 +132,10 @@ public class ProductController {
 
     @GetMapping("/{id}/stock")
     public StockQuantityResponse getStock(
-            @PathVariable UUID id
+            @PathVariable UUID id,
+            Authentication authentication
     ){
-        return productService.getStock(id);
+        return productService.getStock(id, authentication);
     }
 
 

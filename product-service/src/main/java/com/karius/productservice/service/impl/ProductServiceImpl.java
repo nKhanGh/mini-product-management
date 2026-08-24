@@ -19,6 +19,7 @@ import com.karius.productservice.utils.CursorCodec;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.List;
@@ -33,6 +34,7 @@ public class ProductServiceImpl implements ProductService {
     private final CursorCodec cursorCodec;
 
     @Override
+    @Transactional
     public ProductResponse create(CreateProductRequest request, Authentication authentication) {
         CurrentUser currentUser =
                 CurrentUser.from(authentication);
@@ -47,11 +49,11 @@ public class ProductServiceImpl implements ProductService {
                                 .substring(0, 8)
                                 .toUpperCase()
                 )
-                .name(request.name())
-                .description(request.description())
+                .name(request.name().trim())
+                .description(normalizeDescription(request.description()))
                 .price(request.price())
                 .stockQuantity(request.stockQuantity())
-                .isPublic(false)
+                .isPublic(request.isPublic())
                 .isDeleted(false)
                 .ownerId(currentUser.userId())
                 .currentVersion(1)
@@ -125,8 +127,8 @@ public class ProductServiceImpl implements ProductService {
 
         checkCanManage(product, user);
 
-        product.setName(request.name());
-        product.setDescription(request.description());
+        product.setName(request.name().trim());
+        product.setDescription(normalizeDescription(request.description()));
         product.setPrice(request.price());
         product.setStockQuantity(request.stockQuantity());
         product.setUpdatedAt(Instant.now());
@@ -137,10 +139,12 @@ public class ProductServiceImpl implements ProductService {
     }
 
     @Override
-    public StockQuantityResponse getStock(UUID productId) {
-        return new StockQuantityResponse(productRepository.findStockQuantityById(productId)
-                .map(StockQuantityProjection::getStockQuantity)
-                .orElseThrow(() -> new RuntimeException("Product not found")));
+    public StockQuantityResponse getStock(
+            UUID productId,
+            Authentication authentication
+    ) {
+        ProductResponse product = getProduct(productId, authentication);
+        return new StockQuantityResponse(product.stockQuantity());
     }
 
     @Override
@@ -167,6 +171,7 @@ public class ProductServiceImpl implements ProductService {
     }
     
     @Override
+    @Transactional
     public ProductVersionResponse createVersion(
             UUID productId,
             CreateProductVersionRequest request,
@@ -184,8 +189,8 @@ public class ProductServiceImpl implements ProductService {
         int nextVersion =
                 product.getCurrentVersion() + 1;
 
-        product.setName(request.name());
-        product.setDescription(request.description());
+        product.setName(request.name().trim());
+        product.setDescription(normalizeDescription(request.description()));
         product.setPrice(request.price());
 
         product.setCurrentVersion(nextVersion);
@@ -387,6 +392,10 @@ public class ProductServiceImpl implements ProductService {
         throw new AppException(
                 ErrorCode.ACCESS_DENIED
         );
+    }
+
+    private String normalizeDescription(String description) {
+        return description == null ? null : description.trim();
     }
 
 

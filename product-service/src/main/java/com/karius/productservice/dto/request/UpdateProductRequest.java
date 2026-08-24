@@ -15,10 +15,12 @@ public record UpdateProductRequest(
 
         @NotNull
         @DecimalMin("0.0")
+        @Digits(integer = 12, fraction = 2)
         BigDecimal price,
 
         @NotNull
         @Min(0)
+        @Max(1_000_000)
         Integer stockQuantity
 
 ) {

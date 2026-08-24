@@ -51,5 +51,8 @@ public interface ProductService {
     );
 
     void delete(UUID productId);
-    StockQuantityResponse getStock(UUID productId);
+    StockQuantityResponse getStock(
+            UUID productId,
+            Authentication authentication
+    );
 }

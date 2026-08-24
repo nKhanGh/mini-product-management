@@ -1,6 +1,5 @@
 package com.karius.productservice.repository;
 
-import com.karius.productservice.dto.request.StockQuantityProjection;
 import com.karius.productservice.entity.Product;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -35,9 +34,4 @@ public interface ProductRepository
             Pageable pageable
     );
 
-    @Query(
-            value = "{ '_id': ?0 }",
-            fields = "{ 'stockQuantity': 1, '_id': 0 }"
-    )
-    Optional<StockQuantityProjection> findStockQuantityById(UUID productId);
 }
