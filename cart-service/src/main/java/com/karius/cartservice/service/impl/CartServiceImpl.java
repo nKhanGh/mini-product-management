@@ -1,6 +1,7 @@
 package com.karius.cartservice.service.impl;
 
 import com.karius.cartservice.client.ProductServiceClient;
+import com.karius.cartservice.client.StockReservationClient;
 import com.karius.cartservice.common.exception.AppException;
 import com.karius.cartservice.common.exception.ErrorCode;
 import com.karius.cartservice.dto.request.AddCartItemRequest;
@@ -9,14 +10,12 @@ import com.karius.cartservice.dto.response.CartResponse;
 import com.karius.cartservice.dto.response.ProductResponse;
 import com.karius.cartservice.entity.Cart;
 import com.karius.cartservice.entity.CartItem;
-import com.karius.cartservice.enums.EventType;
-import com.karius.cartservice.event.CartStockEvent;
-import com.karius.cartservice.event.CartStockEventPublisher;
+import com.karius.cartservice.entity.CartStockReservation;
 import com.karius.cartservice.repository.CartRepository;
 import com.karius.cartservice.service.CartService;
 import feign.FeignException;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 
@@ -28,126 +27,81 @@ import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
-@Slf4j
 public class CartServiceImpl implements CartService {
+
+    private static final int MAX_ITEM_QUANTITY = 1_000;
+
     private final CartRepository cartRepository;
-    private final CartStockEventPublisher eventPublisher;
     private final ProductServiceClient productServiceClient;
+    private final StockReservationClient stockReservationClient;
 
     @Override
     public CartResponse addItem(
             AddCartItemRequest request,
             Authentication authentication
     ) {
+        UUID userId = UUID.fromString(authentication.getName());
+        ProductResponse product = getProduct(request.productId());
 
-        UUID userId =
-                UUID.fromString(
-                        authentication.getName()
-                );
-
-        ProductResponse product =
-                getProduct(request.productId());
-
-        // Cart chỉ nhận public product
         if (!product.isPublic()) {
-            throw new AppException(
-                    ErrorCode.PRODUCT_NOT_AVAILABLE
-            );
+            throw new AppException(ErrorCode.PRODUCT_NOT_AVAILABLE);
         }
 
-        if (
-                product.stockQuantity()
-                        < request.quantity()
-        ) {
-            throw new AppException(
-                    ErrorCode.INSUFFICIENT_STOCK
-            );
-        }
-
-        Cart cart =
-                cartRepository
-                        .findByUserId(userId)
-                        .orElseGet(
-                                () -> createCart(userId)
-                        );
-
-        CartItem existingItem =
-                cart.getItems()
-                        .stream()
-                        .filter(item ->
-                                item.getProductId()
-                                        .equals(request.productId())
-                        )
-                        .findFirst()
-                        .orElse(null);
-
-        int oldQuantity =
-                existingItem == null
-                        ? 0
-                        : existingItem.getQuantity();
-
-        if (existingItem == null) {
-
-            cart.getItems().add(
-                    CartItem.builder()
-                            .productId(product.id())
-                            .productName(product.name())
-                            .unitPrice(product.price())
-                            .quantity(request.quantity())
-                            .build()
-            );
-
-        } else {
-
-            existingItem.setQuantity(
-                    existingItem.getQuantity()
-                            + request.quantity()
-            );
-
-            // refresh snapshot
-            existingItem.setProductName(
-                    product.name()
-            );
-
-            existingItem.setUnitPrice(
-                    product.price()
-            );
-        }
-
-        cart.setUpdatedAt(
-                Instant.now()
-        );
-
-        cart = cartRepository.save(cart);
-
-        CartStockEvent event =
-                new CartStockEvent(
-                        UUID.randomUUID(),
-                        product.id(),
-                        request.quantity(), // chỉ quantity vừa add
-                        userId,
-                        EventType.CART_ADD,
-                        Instant.now()
-                );
+        Cart cart = cartRepository.findByUserId(userId)
+                .orElseGet(() -> createCart(userId));
+        CartItem item = findItem(cart, request.productId());
+        validateCurrentItem(item);
+        int oldQuantity = item == null ? 0 : item.getQuantity();
+        int newQuantity;
 
         try {
-
-            eventPublisher.publishAdd(event);
-
-        } catch (RuntimeException exception) {
-
-            rollbackAdd(
-                    cart,
-                    product.id(),
-                    oldQuantity
-            );
-
-            throw new AppException(
-                    ErrorCode.SQS_PUBLISH_FAILED
-            );
+            newQuantity = Math.addExact(oldQuantity, request.quantity());
+        } catch (ArithmeticException exception) {
+            throw new AppException(ErrorCode.CART_QUANTITY_LIMIT_EXCEEDED);
         }
 
-        return toResponse(cart);
+        if (newQuantity > MAX_ITEM_QUANTITY) {
+            throw new AppException(ErrorCode.CART_QUANTITY_LIMIT_EXCEEDED);
+        }
+
+        UUID reservationId = UUID.randomUUID();
+        stockReservationClient.reserve(
+                product.id(),
+                reservationId,
+                request.quantity()
+        );
+
+        try {
+            if (item == null) {
+                item = CartItem.builder()
+                        .productId(product.id())
+                        .productName(product.name())
+                        .unitPrice(product.price())
+                        .quantity(request.quantity())
+                        .stockReservations(new ArrayList<>())
+                        .build();
+                cart.getItems().add(item);
+            } else {
+                item.setQuantity(newQuantity);
+                item.setProductName(product.name());
+                item.setUnitPrice(product.price());
+                if (item.getStockReservations() == null) {
+                    item.setStockReservations(new ArrayList<>());
+                }
+            }
+
+            item.getStockReservations().add(
+                    new CartStockReservation(reservationId, request.quantity())
+            );
+            cart.setUpdatedAt(Instant.now());
+            return toResponse(cartRepository.save(cart));
+        } catch (RuntimeException exception) {
+            compensateReservation(product.id(), reservationId);
+            if (exception instanceof AppException appException) {
+                throw appException;
+            }
+            throw new AppException(ErrorCode.CART_UPDATE_CONFLICT);
+        }
     }
 
     @Override
@@ -155,101 +109,86 @@ public class CartServiceImpl implements CartService {
             UUID productId,
             Authentication authentication
     ) {
+        UUID userId = UUID.fromString(authentication.getName());
+        Cart cart = cartRepository.findByUserId(userId)
+                .orElseThrow(() -> new AppException(ErrorCode.CART_NOT_FOUND));
+        CartItem item = findItem(cart, productId);
 
-        UUID userId =
-                UUID.fromString(
-                        authentication.getName()
-                );
-
-        Cart cart =
-                cartRepository
-                        .findByUserId(userId)
-                        .orElseThrow(
-                                () -> new AppException(
-                                        ErrorCode.CART_NOT_FOUND
-                                )
-                        );
-
-        CartItem item =
-                cart.getItems()
-                        .stream()
-                        .filter(cartItem ->
-                                cartItem.getProductId()
-                                        .equals(productId)
-                        )
-                        .findFirst()
-                        .orElseThrow(
-                                () -> new AppException(
-                                        ErrorCode.CART_ITEM_NOT_FOUND
-                                )
-                        );
-
-        int quantityToRestore =
-                item.getQuantity();
-
-        cart.getItems().remove(item);
-
-        cart.setUpdatedAt(
-                Instant.now()
-        );
-
-        cart = cartRepository.save(cart);
-
-        CartStockEvent event =
-                new CartStockEvent(
-                        UUID.randomUUID(),
-                        productId,
-                        quantityToRestore,
-                        userId,
-                        EventType.CART_REMOVE,
-                        Instant.now()
-                );
-
-        try {
-
-            eventPublisher.publishRemove(event);
-
-        } catch (RuntimeException exception) {
-
-            cart.getItems().add(item);
-            cart.setUpdatedAt(Instant.now());
-
-            cartRepository.save(cart);
-
-            throw new AppException(
-                    ErrorCode.SQS_PUBLISH_FAILED
-            );
+        if (item == null) {
+            throw new AppException(ErrorCode.CART_ITEM_NOT_FOUND);
         }
 
-        return toResponse(cart);
+        if (item.getStockReservations() == null) {
+            throw new AppException(ErrorCode.CART_MIGRATION_REQUIRED);
+        }
+
+        if (!item.isPendingRemoval()) {
+            item.setPendingRemoval(true);
+            cart.setUpdatedAt(Instant.now());
+            try {
+                cart = cartRepository.save(cart);
+            } catch (OptimisticLockingFailureException exception) {
+                throw new AppException(ErrorCode.CART_UPDATE_CONFLICT);
+            }
+            item = findItem(cart, productId);
+        }
+
+        List<CartStockReservation> reservations =
+                item.getStockReservations() == null
+                        ? List.of()
+                        : List.copyOf(item.getStockReservations());
+
+        for (CartStockReservation reservation : reservations) {
+            stockReservationClient.release(productId, reservation.reservationId());
+        }
+
+        cart.getItems().remove(item);
+        cart.setUpdatedAt(Instant.now());
+
+        try {
+            return toResponse(cartRepository.save(cart));
+        } catch (OptimisticLockingFailureException exception) {
+            throw new AppException(ErrorCode.CART_UPDATE_CONFLICT);
+        }
     }
 
     @Override
-    public CartResponse getCart(
-            Authentication authentication
-    ) {
-
-        UUID userId =
-                UUID.fromString(
-                        authentication.getName()
-                );
-
-        return cartRepository
-                .findByUserId(userId)
+    public CartResponse getCart(Authentication authentication) {
+        UUID userId = UUID.fromString(authentication.getName());
+        return cartRepository.findByUserId(userId)
                 .map(this::toResponse)
-                .orElseGet(
-                        () -> new CartResponse(
-                                userId,
-                                List.of(),
-                                BigDecimal.ZERO
-                        )
-                );
+                .orElseGet(() -> new CartResponse(
+                        userId,
+                        List.of(),
+                        BigDecimal.ZERO
+                ));
+    }
+
+    private void compensateReservation(
+            UUID productId,
+            UUID reservationId
+    ) {
+        try {
+            stockReservationClient.release(productId, reservationId);
+        } catch (AppException exception) {
+            throw new AppException(ErrorCode.INVENTORY_SYNC_FAILED);
+        }
+    }
+
+    private ProductResponse getProduct(UUID productId) {
+        try {
+            return productServiceClient.getProduct(productId).getResult();
+        } catch (FeignException.NotFound exception) {
+            throw new AppException(ErrorCode.PRODUCT_NOT_FOUND);
+        } catch (FeignException.Forbidden exception) {
+            throw new AppException(ErrorCode.PRODUCT_NOT_AVAILABLE);
+        } catch (FeignException exception) {
+            throw new AppException(ErrorCode.PRODUCT_SERVICE_UNAVAILABLE);
+        }
     }
 
     private Cart createCart(UUID userId) {
-
         Instant now = Instant.now();
-
         return Cart.builder()
                 .id(UUID.randomUUID())
                 .userId(userId)
@@ -259,111 +198,46 @@ public class CartServiceImpl implements CartService {
                 .build();
     }
 
-    private void rollbackAdd(
-            Cart cart,
-            UUID productId,
-            int oldQuantity
-    ) {
+    private CartItem findItem(Cart cart, UUID productId) {
+        return cart.getItems().stream()
+                .filter(item -> item.getProductId().equals(productId))
+                .findFirst()
+                .orElse(null);
+    }
 
-        CartItem item =
-                cart.getItems()
-                        .stream()
-                        .filter(cartItem ->
-                                cartItem.getProductId()
-                                        .equals(productId)
-                        )
-                        .findFirst()
-                        .orElse(null);
-
+    private void validateCurrentItem(CartItem item) {
         if (item == null) {
             return;
         }
-
-        if (oldQuantity == 0) {
-
-            cart.getItems().remove(item);
-
-        } else {
-
-            item.setQuantity(oldQuantity);
+        if (item.isPendingRemoval()) {
+            throw new AppException(ErrorCode.CART_UPDATE_CONFLICT);
         }
-
-        cart.setUpdatedAt(
-                Instant.now()
-        );
-
-        cartRepository.save(cart);
-    }
-
-    private ProductResponse getProduct(
-            UUID productId
-    ) {
-
-        try {
-
-            return productServiceClient
-                    .getProduct(productId)
-                    .getResult();
-
-        } catch (FeignException.NotFound exception) {
-
-            throw new AppException(
-                    ErrorCode.PRODUCT_NOT_FOUND
-            );
-
-        } catch (FeignException.Forbidden exception) {
-
-            throw new AppException(
-                    ErrorCode.PRODUCT_NOT_AVAILABLE
-            );
-
-        } catch (FeignException exception) {
-
-            throw new AppException(
-                    ErrorCode.PRODUCT_SERVICE_UNAVAILABLE
-            );
+        if (item.getStockReservations() == null) {
+            throw new AppException(ErrorCode.CART_MIGRATION_REQUIRED);
         }
     }
 
-    private CartResponse toResponse(
-            Cart cart
-    ) {
+    private CartResponse toResponse(Cart cart) {
+        List<CartItemResponse> items = cart.getItems().stream()
+                .filter(item -> !item.isPendingRemoval())
+                .map(item -> {
+                    BigDecimal subtotal = item.getUnitPrice().multiply(
+                            BigDecimal.valueOf(item.getQuantity())
+                    );
+                    return new CartItemResponse(
+                            item.getProductId(),
+                            item.getProductName(),
+                            item.getUnitPrice(),
+                            item.getQuantity(),
+                            subtotal
+                    );
+                })
+                .toList();
 
-        List<CartItemResponse> items =
-                cart.getItems()
-                        .stream()
-                        .map(item -> {
+        BigDecimal total = items.stream()
+                .map(CartItemResponse::subtotal)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-                            BigDecimal subtotal =
-                                    item.getUnitPrice()
-                                            .multiply(
-                                                    BigDecimal.valueOf(
-                                                            item.getQuantity()
-                                                    )
-                                            );
-
-                            return new CartItemResponse(
-                                    item.getProductId(),
-                                    item.getProductName(),
-                                    item.getUnitPrice(),
-                                    item.getQuantity(),
-                                    subtotal
-                            );
-                        })
-                        .toList();
-
-        BigDecimal total =
-                items.stream()
-                        .map(CartItemResponse::subtotal)
-                        .reduce(
-                                BigDecimal.ZERO,
-                                BigDecimal::add
-                        );
-
-        return new CartResponse(
-                cart.getUserId(),
-                items,
-                total
-        );
+        return new CartResponse(cart.getUserId(), items, total);
     }
 }

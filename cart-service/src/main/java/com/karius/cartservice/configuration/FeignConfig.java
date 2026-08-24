@@ -16,6 +16,10 @@ public class FeignConfig {
 
         return template -> {
 
+            if (template.path().startsWith("/internal/")) {
+                return;
+            }
+
             Authentication authentication =
                     SecurityContextHolder
                             .getContext()

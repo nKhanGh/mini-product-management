@@ -72,10 +72,28 @@ public enum ErrorCode {
             HttpStatus.BAD_GATEWAY
     ),
 
-    SQS_PUBLISH_FAILED(
-            "CART_007",
-            "Unable to publish stock event",
+    CART_QUANTITY_LIMIT_EXCEEDED(
+            "CART_008",
+            "A cart item cannot exceed 1000 units",
+            HttpStatus.BAD_REQUEST
+    ),
+
+    CART_UPDATE_CONFLICT(
+            "CART_009",
+            "Cart was changed by another request; please retry",
+            HttpStatus.CONFLICT
+    ),
+
+    INVENTORY_SYNC_FAILED(
+            "CART_010",
+            "Unable to synchronize inventory; please retry",
             HttpStatus.SERVICE_UNAVAILABLE
+    ),
+
+    CART_MIGRATION_REQUIRED(
+            "CART_011",
+            "This cart predates stock reservations and must be reset",
+            HttpStatus.CONFLICT
     );
 
     private final String code;
