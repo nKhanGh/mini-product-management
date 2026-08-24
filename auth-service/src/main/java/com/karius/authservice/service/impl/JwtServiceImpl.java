@@ -28,6 +28,12 @@ public class JwtServiceImpl implements JwtService {
     @Value("${jwt.access-duration}")
     private long accessDuration;
 
+    @Value("${jwt.issuer:mini-product-auth}")
+    private String issuer;
+
+    @Value("${jwt.audience:mini-product-api}")
+    private String audience;
+
     @Override
     public String generateAccessToken(AuthUser user) {
         return generateToken(user, "access", accessDuration);
@@ -41,6 +47,8 @@ public class JwtServiceImpl implements JwtService {
         try {
             JWTClaimsSet claims = new JWTClaimsSet.Builder()
                     .jwtID(UUID.randomUUID().toString())
+                    .issuer(issuer)
+                    .audience(audience)
                     .subject(user.getId().toString())
                     .issueTime(new Date())
                     .expirationTime(

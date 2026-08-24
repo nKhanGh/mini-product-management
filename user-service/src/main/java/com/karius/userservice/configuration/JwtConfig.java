@@ -25,6 +25,9 @@ public class JwtConfig {
     @Value("${jwt.signer-key}")
     private String signerKey;
 
+    @Value("${jwt.issuer:mini-product-auth}")
+    private String issuer;
+
     @Bean
     public JwtDecoder jwtDecoder() {
 
@@ -41,7 +44,7 @@ public class JwtConfig {
 
         OAuth2TokenValidator<Jwt> validator =
                 new DelegatingOAuth2TokenValidator<>(
-                        JwtValidators.createDefault(),
+                        JwtValidators.createDefaultWithIssuer(issuer),
                         accessTokenValidator
                 );
 
