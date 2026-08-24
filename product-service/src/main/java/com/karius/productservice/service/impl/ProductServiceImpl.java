@@ -2,6 +2,7 @@ package com.karius.productservice.service.impl;
 
 import com.karius.productservice.common.exception.AppException;
 import com.karius.productservice.common.exception.ErrorCode;
+import com.karius.productservice.dto.request.ChangeVisibilityRequest;
 import com.karius.productservice.dto.request.CreateProductRequest;
 import com.karius.productservice.dto.request.UpdateProductRequest;
 import com.karius.productservice.dto.response.ProductResponse;
@@ -165,6 +166,29 @@ public class ProductServiceImpl implements ProductService {
         product = productRepository.save(product);
 
         return toResponse(product);
+    }
+
+    @Override
+    public ProductResponse changeVisibility(
+            UUID productId,
+            ChangeVisibilityRequest request,
+            Authentication authentication
+    ) {
+
+        Product product =
+                getExistingProduct(productId);
+
+        CurrentUser user =
+                CurrentUser.from(authentication);
+
+        checkCanManage(product, user);
+
+        product.setPublic(request.isPublic());
+        product.setUpdatedAt(Instant.now());
+
+        return toResponse(
+                productRepository.save(product)
+        );
     }
 
     private Product getExistingProduct(UUID productId) {

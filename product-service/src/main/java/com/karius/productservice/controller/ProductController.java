@@ -1,5 +1,6 @@
 package com.karius.productservice.controller;
 
+import com.karius.productservice.dto.request.ChangeVisibilityRequest;
 import com.karius.productservice.dto.request.CreateProductRequest;
 import com.karius.productservice.dto.request.UpdateProductRequest;
 import com.karius.productservice.dto.response.ProductResponse;
@@ -48,6 +49,20 @@ public class ProductController {
             Authentication authentication
     ) {
         return productService.update(
+                productId,
+                request,
+                authentication
+        );
+    }
+
+    @PatchMapping("/{productId}/visibility")
+    @PreAuthorize("hasAnyRole('MANAGER', 'ADMIN')")
+    public ProductResponse changeVisibility(
+            @PathVariable UUID productId,
+            @RequestBody ChangeVisibilityRequest request,
+            Authentication authentication
+    ) {
+        return productService.changeVisibility(
                 productId,
                 request,
                 authentication

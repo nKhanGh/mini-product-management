@@ -1,5 +1,6 @@
 package com.karius.productservice.service;
 
+import com.karius.productservice.dto.request.ChangeVisibilityRequest;
 import com.karius.productservice.dto.request.CreateProductRequest;
 import com.karius.productservice.dto.request.UpdateProductRequest;
 import com.karius.productservice.dto.response.ProductResponse;
@@ -23,6 +24,12 @@ public interface ProductService {
     ProductResponse update(
             UUID productId,
             UpdateProductRequest request,
+            Authentication authentication
+    );
+
+    ProductResponse changeVisibility(
+            UUID productId,
+            ChangeVisibilityRequest request,
             Authentication authentication
     );
 }
