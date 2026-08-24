@@ -39,16 +39,16 @@ public class CartController {
 //        return cartService.getCart(authentication);
 //    }
 //
-//    @DeleteMapping("/items/{productId}")
-//    @PreAuthorize("hasRole('CUSTOMER')")
-//    public CartResponse removeItem(
-//            @PathVariable UUID productId,
-//            Authentication authentication
-//    ) {
-//
-//        return cartService.removeItem(
-//                productId,
-//                authentication
-//        );
-//    }
+    @DeleteMapping("/items/{productId}")
+    @PreAuthorize("hasRole('CUSTOMER')")
+    public CartResponse removeItem(
+            @PathVariable UUID productId,
+            Authentication authentication
+    ) {
+
+        return cartService.removeItem(
+                productId,
+                authentication
+        );
+    }
 }

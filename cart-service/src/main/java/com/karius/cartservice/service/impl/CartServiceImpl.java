@@ -150,6 +150,80 @@ public class CartServiceImpl implements CartService {
         return toResponse(cart);
     }
 
+    @Override
+    public CartResponse removeItem(
+            UUID productId,
+            Authentication authentication
+    ) {
+
+        UUID userId =
+                UUID.fromString(
+                        authentication.getName()
+                );
+
+        Cart cart =
+                cartRepository
+                        .findByUserId(userId)
+                        .orElseThrow(
+                                () -> new AppException(
+                                        ErrorCode.CART_NOT_FOUND
+                                )
+                        );
+
+        CartItem item =
+                cart.getItems()
+                        .stream()
+                        .filter(cartItem ->
+                                cartItem.getProductId()
+                                        .equals(productId)
+                        )
+                        .findFirst()
+                        .orElseThrow(
+                                () -> new AppException(
+                                        ErrorCode.CART_ITEM_NOT_FOUND
+                                )
+                        );
+
+        int quantityToRestore =
+                item.getQuantity();
+
+        cart.getItems().remove(item);
+
+        cart.setUpdatedAt(
+                Instant.now()
+        );
+
+        cart = cartRepository.save(cart);
+
+        CartStockEvent event =
+                new CartStockEvent(
+                        UUID.randomUUID(),
+                        productId,
+                        quantityToRestore,
+                        userId,
+                        EventType.CART_REMOVE,
+                        Instant.now()
+                );
+
+        try {
+
+            eventPublisher.publishRemove(event);
+
+        } catch (RuntimeException exception) {
+
+            cart.getItems().add(item);
+            cart.setUpdatedAt(Instant.now());
+
+            cartRepository.save(cart);
+
+            throw new AppException(
+                    ErrorCode.SQS_PUBLISH_FAILED
+            );
+        }
+
+        return toResponse(cart);
+    }
+
     private Cart createCart(UUID userId) {
 
         Instant now = Instant.now();
