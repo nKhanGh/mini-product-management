@@ -7,6 +7,7 @@ import com.karius.productservice.dto.request.CreateProductVersionRequest;
 import com.karius.productservice.dto.request.UpdateProductRequest;
 import com.karius.productservice.dto.response.ProductResponse;
 import com.karius.productservice.dto.response.ProductVersionResponse;
+import com.karius.productservice.dto.response.StockQuantityResponse;
 import com.karius.productservice.repository.ProductRepository;
 import com.karius.productservice.service.ProductService;
 import jakarta.validation.Valid;
@@ -125,6 +126,13 @@ public class ProductController {
                 size,
                 authentication
         );
+    }
+
+    @GetMapping("/{id}/stock")
+    public StockQuantityResponse getStock(
+            @PathVariable UUID id
+    ){
+        return productService.getStock(id);
     }
 
 

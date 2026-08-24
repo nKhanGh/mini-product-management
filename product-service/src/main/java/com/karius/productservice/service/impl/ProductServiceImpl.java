@@ -3,12 +3,10 @@ package com.karius.productservice.service.impl;
 import com.karius.productservice.common.exception.AppException;
 import com.karius.productservice.common.exception.ErrorCode;
 import com.karius.productservice.common.response.PageResponse;
-import com.karius.productservice.dto.request.ChangeVisibilityRequest;
-import com.karius.productservice.dto.request.CreateProductRequest;
-import com.karius.productservice.dto.request.CreateProductVersionRequest;
-import com.karius.productservice.dto.request.UpdateProductRequest;
+import com.karius.productservice.dto.request.*;
 import com.karius.productservice.dto.response.ProductResponse;
 import com.karius.productservice.dto.response.ProductVersionResponse;
+import com.karius.productservice.dto.response.StockQuantityResponse;
 import com.karius.productservice.entity.Product;
 import com.karius.productservice.entity.ProductVersion;
 import com.karius.productservice.repository.ProductQueryRepository;
@@ -136,6 +134,13 @@ public class ProductServiceImpl implements ProductService {
         product = productRepository.save(product);
 
         return toResponse(product);
+    }
+
+    @Override
+    public StockQuantityResponse getStock(UUID productId) {
+        return new StockQuantityResponse(productRepository.findStockQuantityById(productId)
+                .map(StockQuantityProjection::getStockQuantity)
+                .orElseThrow(() -> new RuntimeException("Product not found")));
     }
 
     @Override

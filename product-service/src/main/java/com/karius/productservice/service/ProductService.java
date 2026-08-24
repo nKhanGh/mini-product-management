@@ -7,6 +7,7 @@ import com.karius.productservice.dto.request.CreateProductVersionRequest;
 import com.karius.productservice.dto.request.UpdateProductRequest;
 import com.karius.productservice.dto.response.ProductResponse;
 import com.karius.productservice.dto.response.ProductVersionResponse;
+import com.karius.productservice.dto.response.StockQuantityResponse;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.Authentication;
@@ -50,4 +51,5 @@ public interface ProductService {
     );
 
     void delete(UUID productId);
+    StockQuantityResponse getStock(UUID productId);
 }
