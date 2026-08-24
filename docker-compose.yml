@@ -35,6 +35,20 @@ services:
     networks:
       - mini-product-network
 
+  product-mongodb:
+    image: mongo:7.0
+    container_name: mini-product-product-mongodb
+    ports:
+      - "27019:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD: root
+      MONGO_INITDB_DATABASE: product_db
+    volumes:
+      - product-mongo-data:/data/db
+    networks:
+      - mini-product-network
+
   user-mongodb:
     image: mongo:7.0
     container_name: mini-product-user-mongodb
@@ -58,6 +72,8 @@ volumes:
   auth-mongo-data:
 
   user-mongo-data:
+
+  product-mongo-data:
 
 networks:
   mini-product-network:
