@@ -9,6 +9,8 @@ import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.UUID;
 
 @Document(collection = "products")
@@ -36,6 +38,10 @@ public class Product {
     private BigDecimal price;
 
     private Integer stockQuantity;
+
+    @Builder.Default
+    private Set<UUID> processedStockEventIds =
+            new HashSet<>();
 
     private boolean isPublic;
 
