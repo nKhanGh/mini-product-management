@@ -45,5 +45,7 @@ public interface ProductService {
     List<ProductVersionResponse> getVersions(
             UUID productId,
             Authentication authentication
-    );it
+    );
+
+    void delete(UUID productId);
 }

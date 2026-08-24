@@ -266,6 +266,19 @@ public class ProductServiceImpl implements ProductService {
                 .toList();
     }
 
+    @Override
+    public void delete(UUID productId) {
+
+        Product product =
+                getExistingProduct(productId);
+
+        product.setDeleted(true);
+        product.setPublic(false);
+        product.setUpdatedAt(Instant.now());
+
+        productRepository.save(product);
+    }
+
     private ProductVersionResponse toVersionResponse(ProductVersion version) {
         return new ProductVersionResponse(
                 version.getId(),

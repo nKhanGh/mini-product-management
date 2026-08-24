@@ -10,6 +10,7 @@ import com.karius.productservice.repository.ProductRepository;
 import com.karius.productservice.service.ProductService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
@@ -96,6 +97,15 @@ public class ProductController {
                 productId,
                 authentication
         );
+    }
+
+    @DeleteMapping("/{productId}")
+    @PreAuthorize("hasRole('ADMIN')")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(
+            @PathVariable UUID productId
+    ) {
+        productService.delete(productId);
     }
 
 
