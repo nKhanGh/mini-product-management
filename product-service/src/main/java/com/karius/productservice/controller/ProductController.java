@@ -2,8 +2,10 @@ package com.karius.productservice.controller;
 
 import com.karius.productservice.dto.request.ChangeVisibilityRequest;
 import com.karius.productservice.dto.request.CreateProductRequest;
+import com.karius.productservice.dto.request.CreateProductVersionRequest;
 import com.karius.productservice.dto.request.UpdateProductRequest;
 import com.karius.productservice.dto.response.ProductResponse;
+import com.karius.productservice.dto.response.ProductVersionResponse;
 import com.karius.productservice.repository.ProductRepository;
 import com.karius.productservice.service.ProductService;
 import jakarta.validation.Valid;
@@ -12,6 +14,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -65,6 +68,32 @@ public class ProductController {
         return productService.changeVisibility(
                 productId,
                 request,
+                authentication
+        );
+    }
+
+    @PostMapping("/{productId}/versions")
+    @PreAuthorize("hasAnyRole('MANAGER', 'ADMIN')")
+    public ProductVersionResponse createVersion(
+            @PathVariable UUID productId,
+            @Valid @RequestBody CreateProductVersionRequest request,
+            Authentication authentication
+    ) {
+        return productService.createVersion(
+                productId,
+                request,
+                authentication
+        );
+    }
+
+    @GetMapping("/{productId}/versions")
+    @PreAuthorize("hasAnyRole('MANAGER', 'ADMIN')")
+    public List<ProductVersionResponse> getVersions(
+            @PathVariable UUID productId,
+            Authentication authentication
+    ) {
+        return productService.getVersions(
+                productId,
                 authentication
         );
     }

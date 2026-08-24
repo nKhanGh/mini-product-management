@@ -2,12 +2,15 @@ package com.karius.productservice.service;
 
 import com.karius.productservice.dto.request.ChangeVisibilityRequest;
 import com.karius.productservice.dto.request.CreateProductRequest;
+import com.karius.productservice.dto.request.CreateProductVersionRequest;
 import com.karius.productservice.dto.request.UpdateProductRequest;
 import com.karius.productservice.dto.response.ProductResponse;
+import com.karius.productservice.dto.response.ProductVersionResponse;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.Authentication;
 
+import java.util.List;
 import java.util.UUID;
 
 public interface ProductService {
@@ -32,4 +35,15 @@ public interface ProductService {
             ChangeVisibilityRequest request,
             Authentication authentication
     );
+
+    ProductVersionResponse createVersion(
+            UUID productId,
+            CreateProductVersionRequest request,
+            Authentication authentication
+    );
+
+    List<ProductVersionResponse> getVersions(
+            UUID productId,
+            Authentication authentication
+    );it
 }

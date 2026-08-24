@@ -4,8 +4,10 @@ import com.karius.productservice.common.exception.AppException;
 import com.karius.productservice.common.exception.ErrorCode;
 import com.karius.productservice.dto.request.ChangeVisibilityRequest;
 import com.karius.productservice.dto.request.CreateProductRequest;
+import com.karius.productservice.dto.request.CreateProductVersionRequest;
 import com.karius.productservice.dto.request.UpdateProductRequest;
 import com.karius.productservice.dto.response.ProductResponse;
+import com.karius.productservice.dto.response.ProductVersionResponse;
 import com.karius.productservice.entity.Product;
 import com.karius.productservice.entity.ProductVersion;
 import com.karius.productservice.repository.ProductRepository;
@@ -19,6 +21,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -188,6 +191,91 @@ public class ProductServiceImpl implements ProductService {
 
         return toResponse(
                 productRepository.save(product)
+        );
+    }
+    
+    @Override
+    public ProductVersionResponse createVersion(
+            UUID productId,
+            CreateProductVersionRequest request,
+            Authentication authentication
+    ) {
+
+        Product product =
+                getExistingProduct(productId);
+
+        CurrentUser user =
+                CurrentUser.from(authentication);
+
+        checkCanManage(product, user);
+
+        int nextVersion =
+                product.getCurrentVersion() + 1;
+
+        product.setName(request.name());
+        product.setDescription(request.description());
+        product.setPrice(request.price());
+
+        product.setCurrentVersion(nextVersion);
+        product.setUpdatedAt(Instant.now());
+
+        // @Version lockVersion sẽ bảo vệ concurrent update
+        product = productRepository.save(product);
+
+        ProductVersion version =
+                ProductVersion.builder()
+                        .id(UUID.randomUUID())
+                        .productId(product.getId())
+                        .productGroupCode(
+                                product.getProductGroupCode()
+                        )
+                        .version(nextVersion)
+                        .name(product.getName())
+                        .description(product.getDescription())
+                        .price(product.getPrice())
+                        .createdBy(user.userId())
+                        .createdAt(Instant.now())
+                        .build();
+
+        version =
+                productVersionRepository.save(version);
+
+        return toVersionResponse(version);
+    }
+
+    @Override
+    public List<ProductVersionResponse> getVersions(
+            UUID productId,
+            Authentication authentication
+    ) {
+
+        Product product =
+                getExistingProduct(productId);
+
+        CurrentUser user =
+                CurrentUser.from(authentication);
+
+        checkCanManage(product, user);
+
+        return productVersionRepository
+                .findAllByProductIdOrderByVersionDesc(
+                        productId
+                )
+                .stream()
+                .map(this::toVersionResponse)
+                .toList();
+    }
+
+    private ProductVersionResponse toVersionResponse(ProductVersion version) {
+        return new ProductVersionResponse(
+                version.getId(),
+                version.getProductId(),
+                version.getVersion(),
+                version.getName(),
+                version.getDescription(),
+                version.getPrice(),
+                version.getCreatedBy(),
+                version.getCreatedAt()
         );
     }
 
