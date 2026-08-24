@@ -1,6 +1,7 @@
 package com.karius.productservice.service;
 
 import com.karius.productservice.dto.request.CreateProductRequest;
+import com.karius.productservice.dto.request.UpdateProductRequest;
 import com.karius.productservice.dto.response.ProductResponse;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -16,6 +17,12 @@ public interface ProductService {
 //    );
     ProductResponse getProduct(
             UUID productId,
+            Authentication authentication
+    );
+
+    ProductResponse update(
+            UUID productId,
+            UpdateProductRequest request,
             Authentication authentication
     );
 }

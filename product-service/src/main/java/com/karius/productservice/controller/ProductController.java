@@ -1,6 +1,7 @@
 package com.karius.productservice.controller;
 
 import com.karius.productservice.dto.request.CreateProductRequest;
+import com.karius.productservice.dto.request.UpdateProductRequest;
 import com.karius.productservice.dto.response.ProductResponse;
 import com.karius.productservice.repository.ProductRepository;
 import com.karius.productservice.service.ProductService;
@@ -37,6 +38,20 @@ public class ProductController {
             Authentication authentication
     ){
         return productService.getProduct(id, authentication);
+    }
+
+    @PutMapping("/{productId}")
+    @PreAuthorize("hasAnyRole('MANAGER', 'ADMIN')")
+    public ProductResponse update(
+            @PathVariable UUID productId,
+            @Valid @RequestBody UpdateProductRequest request,
+            Authentication authentication
+    ) {
+        return productService.update(
+                productId,
+                request,
+                authentication
+        );
     }
 
 

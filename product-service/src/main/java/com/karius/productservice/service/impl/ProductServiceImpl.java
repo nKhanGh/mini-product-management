@@ -3,6 +3,7 @@ package com.karius.productservice.service.impl;
 import com.karius.productservice.common.exception.AppException;
 import com.karius.productservice.common.exception.ErrorCode;
 import com.karius.productservice.dto.request.CreateProductRequest;
+import com.karius.productservice.dto.request.UpdateProductRequest;
 import com.karius.productservice.dto.response.ProductResponse;
 import com.karius.productservice.entity.Product;
 import com.karius.productservice.entity.ProductVersion;
@@ -108,6 +109,7 @@ public class ProductServiceImpl implements ProductService {
 //        return products.map(this::toResponse);
 //    }
 
+    @Override
     public ProductResponse getProduct(
             UUID productId,
             Authentication authentication
@@ -137,6 +139,32 @@ public class ProductServiceImpl implements ProductService {
         throw new AppException(
                 ErrorCode.ACCESS_DENIED
         );
+    }
+
+    @Override
+    public ProductResponse update(
+            UUID productId,
+            UpdateProductRequest request,
+            Authentication authentication
+    ) {
+
+        Product product =
+                getExistingProduct(productId);
+
+        CurrentUser user =
+                CurrentUser.from(authentication);
+
+        checkCanManage(product, user);
+
+        product.setName(request.name());
+        product.setDescription(request.description());
+        product.setPrice(request.price());
+        product.setStockQuantity(request.stockQuantity());
+        product.setUpdatedAt(Instant.now());
+
+        product = productRepository.save(product);
+
+        return toResponse(product);
     }
 
     private Product getExistingProduct(UUID productId) {
@@ -172,6 +200,27 @@ public class ProductServiceImpl implements ProductService {
                 product.getCurrentVersion(),
                 product.getCreatedAt(),
                 product.getUpdatedAt()
+        );
+    }
+
+    private void checkCanManage(
+            Product product,
+            CurrentUser user
+    ) {
+
+        if (user.isAdmin()) {
+            return;
+        }
+
+        if (
+                user.isManager()
+                        && product.getOwnerId().equals(user.userId())
+        ) {
+            return;
+        }
+
+        throw new AppException(
+                ErrorCode.ACCESS_DENIED
         );
     }
 
