@@ -19,7 +19,9 @@ public record CreateProductRequest(
 
         @NotNull
         @Min(0)
-        Integer stockQuantity
+        Integer stockQuantity,
+
+        boolean isPublished
 
 ) {
 }

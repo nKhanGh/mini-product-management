@@ -51,7 +51,7 @@ public class ProductServiceImpl implements ProductService {
                 .description(request.description())
                 .price(request.price())
                 .stockQuantity(request.stockQuantity())
-                .isPublic(false)
+                .isPublic(request.isPublished())
                 .isDeleted(false)
                 .ownerId(currentUser.userId())
                 .currentVersion(1)
