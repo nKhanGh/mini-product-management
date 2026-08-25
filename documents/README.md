@@ -1,4 +1,4 @@
-# Mini Product Management - tài liệu triển khai đến Day 3
+# Mini Product Management - tài liệu triển khai
 
 Thư mục này ghi lại trạng thái và các thay đổi đã thực hiện cho từng service.
 
@@ -12,7 +12,8 @@ Thư mục này ghi lại trạng thái và các thay đổi đã thực hiện 
 | User Service | 8082 | [user-service.md](user-service.md) |
 | Product Service | 8083 | [product-service.md](product-service.md) |
 | Cart Service | 8084 | [cart-service.md](cart-service.md) |
-| Docker và hạ tầng local | 4566, 27017, 27018 | [infrastructure.md](infrastructure.md) |
+| Cart - Product stock reservation saga | - | [cart-stock-reservation-saga.md](cart-stock-reservation-saga.md) |
+| Docker và hạ tầng local | 4566, 27017-27020 | [infrastructure.md](infrastructure.md) |
 
 ## Trạng thái tổng quan
 
@@ -22,7 +23,9 @@ Thư mục này ghi lại trạng thái và các thay đổi đã thực hiện 
 - Swagger đã được cấu hình trực tiếp cho Auth Service và User Service.
 - Config Server vẫn lấy cấu hình từ repository Git và chạy ở port 8888.
 - Docker Compose chỉ chạy hạ tầng local, không tạo container cho các Java service.
-- Product Service và Cart Service mới ở mức skeleton, chưa có nghiệp vụ Day 3 được bổ sung trong đợt này.
+- Product Service đã có CRUD, visibility, versioning và stock reservation state machine.
+- Cart Service đã có add/view/remove cart, embedded outbox và consumer kết quả reservation qua SQS.
+- Chi tiết consistency flow nằm trong [Cart - Product Stock Reservation Saga](cart-stock-reservation-saga.md).
 
 ## Thứ tự khởi động local
 
