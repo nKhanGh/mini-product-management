@@ -19,7 +19,7 @@ public class CartStockEventConsumer {
     private final SqsClient sqsClient;
     private final SqsProperties properties;
     private final ObjectMapper objectMapper;
-    private final StockEventHandler stockEventHandler;
+    private final ReservationStockEventHandler stockEventHandler;
 
     @Scheduled(
             fixedDelayString =
