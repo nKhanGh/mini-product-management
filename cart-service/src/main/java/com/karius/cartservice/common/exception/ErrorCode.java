@@ -76,6 +76,18 @@ public enum ErrorCode {
             "CART_007",
             "Unable to publish stock event",
             HttpStatus.SERVICE_UNAVAILABLE
+    ),
+
+    CART_UPDATE_CONFLICT(
+            "CART_008",
+            "Cart was updated concurrently; please retry",
+            HttpStatus.CONFLICT
+    ),
+
+    CART_MIGRATION_REQUIRED(
+            "CART_009",
+            "Cart contains legacy stock data and must be rebuilt",
+            HttpStatus.CONFLICT
     );
 
     private final String code;
