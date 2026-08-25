@@ -5,6 +5,7 @@ import java.util.UUID;
 
 public record CartStockEvent(
         UUID eventId,
+        UUID reservationId,
         UUID productId,
         Integer quantity,
         UUID userId,

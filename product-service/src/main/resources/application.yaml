@@ -5,3 +5,7 @@ spring:
     import:
       - configserver:http://localhost:8888
       - optional:file:.env[.properties]
+
+app:
+  sqs:
+    stock-result-queue-name: ${SQS_STOCK_RESULT_QUEUE_NAME:stock-reservation-results}

@@ -4,8 +4,10 @@
 
 - Port: `8084`.
 - Nhận cấu hình từ Config Server.
-- Hiện mới có skeleton Spring Boot và context load test.
-- Chưa bổ sung controller, persistence, security, Swagger hoặc nghiệp vụ cart trong đợt triển khai đến Day 3 này.
+- Đã có API add, view và remove item cho `CUSTOMER`.
+- Dữ liệu Cart được lưu trong MongoDB riêng tại port `27020`.
+- Stock reservation dùng SQS saga, embedded outbox và result consumer.
+- Chi tiết event/state/retry xem [Cart - Product Stock Reservation Saga](cart-stock-reservation-saga.md).
 
 ## Route dự kiến qua Gateway
 
@@ -13,16 +15,18 @@
 http://localhost:8080/cart/**
 ```
 
-Gateway đã có route đến `http://localhost:8084`, nhưng service chưa có API cart để test end-to-end.
+Gateway route request `/cart/**` đến `http://localhost:8084`.
 
 ## SQS local đã chuẩn bị
 
-LocalStack tự tạo hai queue:
+LocalStack tự tạo ba queue chính:
 
 - `cart-add-events`
 - `cart-remove-events`
+- `stock-reservation-results`
 
-Cart Service hiện chưa được nối vào các queue này; đây mới là phần hạ tầng chuẩn bị cho bước triển khai sau.
+Mỗi queue có một DLQ hậu tố `-dlq`. Cart Service publish command add/remove và
+consume result `STOCK_RESERVED`, `STOCK_REJECTED`, `STOCK_RELEASED`.
 
 ## Docker
 
@@ -30,7 +34,7 @@ Cart Service chạy trực tiếp từ IDE/Maven. Docker Compose không build ho
 
 ## Việc cần làm ở giai đoạn tiếp theo
 
-- Xác định API và model cart theo requirement.
-- Kết nối SQS producer/consumer nếu đúng thiết kế nghiệp vụ.
-- Bổ sung persistence, security, Swagger và test.
+- Viết migration hoặc xóa Cart legacy chưa có `reservationId`.
+- Chạy integration test đồng thời cho add/remove và kiểm tra DLQ.
+- Bổ sung cơ chế frontend cập nhật trạng thái `PENDING` thành `CONFIRMED`.
 

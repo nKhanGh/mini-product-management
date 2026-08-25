@@ -17,4 +17,10 @@ public interface UserSessionRepository
     );
 
     List<UserSession> findAllByUserIdAndRevokedAtIsNull(UUID userId);
+
+    boolean existsByUserIdAndAccessTokenIdAndRevokedAtIsNullAndAccessTokenExpiresAtAfter(
+            UUID userId,
+            String accessTokenId,
+            Instant now
+    );
 }

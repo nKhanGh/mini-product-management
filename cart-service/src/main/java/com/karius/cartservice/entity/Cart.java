@@ -1,5 +1,6 @@
 package com.karius.cartservice.entity;
 
+import com.karius.cartservice.event.CartStockEvent;
 import lombok.*;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.annotation.Version;
@@ -27,6 +28,9 @@ public class Cart {
 
     @Builder.Default
     private List<CartItem> items = new ArrayList<>();
+
+    @Builder.Default
+    private List<CartStockEvent> outboxEvents = new ArrayList<>();
 
     private Instant createdAt;
 

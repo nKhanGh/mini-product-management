@@ -8,6 +8,23 @@ public record CartItemResponse(
         String productName,
         BigDecimal unitPrice,
         Integer quantity,
-        BigDecimal subtotal
+        BigDecimal subtotal,
+        String reservationStatus
 ) {
+    public CartItemResponse(
+            UUID productId,
+            String productName,
+            BigDecimal unitPrice,
+            Integer quantity,
+            BigDecimal subtotal
+    ) {
+        this(
+                productId,
+                productName,
+                unitPrice,
+                quantity,
+                subtotal,
+                "LEGACY"
+        );
+    }
 }

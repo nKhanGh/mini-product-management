@@ -15,7 +15,7 @@ import java.util.Set;
 import java.util.UUID;
 
 @Slf4j
-@Component
+@Deprecated(forRemoval = true)
 @RequiredArgsConstructor
 public class StockEventHandler {
 

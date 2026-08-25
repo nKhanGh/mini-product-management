@@ -11,7 +11,7 @@ import software.amazon.awssdk.services.sqs.model.GetQueueUrlRequest;
 import software.amazon.awssdk.services.sqs.model.SendMessageRequest;
 import tools.jackson.databind.ObjectMapper;
 
-@Component
+@Deprecated(forRemoval = true)
 @RequiredArgsConstructor
 @Slf4j
 public class CartStockEventPublisher {

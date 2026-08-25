@@ -26,7 +26,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-@Service
+@Deprecated(forRemoval = true)
 @RequiredArgsConstructor
 @Slf4j
 public class CartServiceImpl implements CartService {

@@ -1,6 +1,7 @@
 package com.karius.productservice.configuration;
 
 import com.karius.productservice.security.AccessTokenValidator;
+import com.karius.productservice.security.TokenStatusValidator;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -22,9 +23,13 @@ import java.nio.charset.StandardCharsets;
 public class JwtConfig {
 
     private final AccessTokenValidator accessTokenValidator;
+    private final TokenStatusValidator tokenStatusValidator;
 
     @Value("${jwt.signer-key}")
     private String signerKey;
+
+    @Value("${jwt.issuer:mini-product-auth}")
+    private String issuer;
 
     @Bean
     public JwtDecoder jwtDecoder() {
@@ -43,8 +48,9 @@ public class JwtConfig {
 
         decoder.setJwtValidator(
                 new DelegatingOAuth2TokenValidator<>(
-                        JwtValidators.createDefault(),
-                        accessTokenValidator
+                        JwtValidators.createDefaultWithIssuer(issuer),
+                        accessTokenValidator,
+                        tokenStatusValidator
                 )
         );
 

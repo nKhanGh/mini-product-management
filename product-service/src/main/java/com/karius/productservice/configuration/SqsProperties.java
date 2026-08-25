@@ -12,6 +12,7 @@ public record SqsProperties(
         String secretKey,
         String cartAddQueueName,
         String cartRemoveQueueName,
+        String stockResultQueueName,
         long pollDelayMs
 ) {
 }

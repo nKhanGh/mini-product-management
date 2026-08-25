@@ -1,5 +1,7 @@
 package com.karius.authservice.service.impl;
 
+import com.karius.authservice.common.exception.AppException;
+import com.karius.authservice.common.exception.ErrorCode;
 import com.karius.authservice.entity.AuthUser;
 import com.karius.authservice.entity.UserSession;
 import com.karius.authservice.enums.UserRole;
@@ -20,6 +22,8 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -62,5 +66,30 @@ class AuthUserManagementServiceImplTest {
         assertNotNull(session.getRevokedAt());
         verify(userRepository).save(user);
         verify(userSessionRepository).saveAll(List.of(session));
+    }
+
+    @Test
+    void cannotDeactivateLastActiveAdmin() {
+        UUID userId = UUID.randomUUID();
+        AuthUser admin = AuthUser.builder()
+                .id(userId)
+                .username("admin")
+                .email("admin@example.com")
+                .password("encoded")
+                .roles(new HashSet<>(Set.of(UserRole.ADMIN)))
+                .active(true)
+                .build();
+
+        when(userRepository.findById(userId))
+                .thenReturn(Optional.of(admin));
+        when(userRepository.countByRolesContainingAndActiveTrue(UserRole.ADMIN))
+                .thenReturn(1L);
+
+        AppException exception = assertThrows(
+                AppException.class,
+                () -> service.deactivate(userId)
+        );
+
+        assertEquals(ErrorCode.LAST_ACTIVE_ADMIN, exception.getErrorCode());
     }
 }

@@ -12,10 +12,17 @@ import com.karius.authservice.repository.UserSessionRepository;
 import com.karius.authservice.service.AuthenticationService;
 import com.karius.authservice.service.JwtService;
 import com.karius.authservice.service.model.TokenPair;
+import com.karius.authservice.service.model.IssuedAccessToken;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.data.mongodb.core.FindAndModifyOptions;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Criteria;
+import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Service;
+import org.springframework.dao.DuplicateKeyException;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -26,6 +33,7 @@ import java.util.Base64;
 import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.Set;
+import java.util.Locale;
 
 @Service
 @RequiredArgsConstructor
@@ -36,6 +44,7 @@ public class AuthenticationServiceImpl
     private final UserSessionRepository userSessionRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final MongoTemplate mongoTemplate;
 
     @Value("${jwt.refresh-duration}")
     private long refreshDuration;
@@ -43,17 +52,20 @@ public class AuthenticationServiceImpl
     @Override
     public TokenPair register(RegisterRequest request) {
 
-        if (userRepository.existsByEmail(request.email())) {
+        String email = normalizeEmail(request.email());
+        String username = request.username().trim();
+
+        if (userRepository.existsByEmailIgnoreCase(email)) {
             throw new AppException(ErrorCode.USER_ALREADY_EXISTS);
         }
 
-        if (userRepository.existsByUsername(request.username())) {
+        if (userRepository.existsByUsernameIgnoreCase(username)) {
             throw new AppException(ErrorCode.USER_ALREADY_EXISTS);
         }
 
         AuthUser user = AuthUser.builder()
-                .username(request.username())
-                .email(request.email())
+                .username(username)
+                .email(email)
                 .password(
                         passwordEncoder.encode(request.password())
                 )
@@ -61,15 +73,20 @@ public class AuthenticationServiceImpl
                 .active(true)
                 .build();
 
-        user = userRepository.save(user);
+        try {
+            user = userRepository.save(user);
+        } catch (DuplicateKeyException exception) {
+            throw new AppException(ErrorCode.USER_ALREADY_EXISTS);
+        }
 
         return createSession(user);
     }
 
     @Override
     public TokenPair login(LoginRequest request) {
+        String email = normalizeEmail(request.email());
         AuthUser user = userRepository
-                .findByEmail(request.email())
+                .findByEmailIgnoreCase(email)
                 .orElseThrow(
                         () -> new AppException(
                                 ErrorCode.INVALID_CREDENTIALS
@@ -101,17 +118,7 @@ public class AuthenticationServiceImpl
         String refreshTokenHash =
                 hashRefreshToken(refreshToken);
 
-        UserSession oldSession =
-                userSessionRepository
-                        .findByRefreshTokenHashAndRevokedAtIsNullAndExpiresAtAfter(
-                                refreshTokenHash,
-                                Instant.now()
-                        )
-                        .orElseThrow(
-                                () -> new AppException(
-                                        ErrorCode.INVALID_TOKEN
-                                )
-                        );
+        UserSession oldSession = consumeRefreshSession(refreshTokenHash);
 
         AuthUser user = userRepository
                 .findById(oldSession.getUserId())
@@ -127,15 +134,53 @@ public class AuthenticationServiceImpl
             );
         }
 
-        oldSession.setRevokedAt(
-                Instant.now()
-        );
-
-        userSessionRepository.save(
-                oldSession
-        );
-
         return createSession(user);
+    }
+
+    @Override
+    public void logout(String refreshToken) {
+        if (refreshToken == null || refreshToken.isBlank()) {
+            return;
+        }
+
+        String refreshTokenHash = hashRefreshToken(refreshToken);
+        Query query = Query.query(
+                Criteria.where("refreshTokenHash")
+                        .is(refreshTokenHash)
+                        .and("revokedAt")
+                        .is(null)
+        );
+
+        mongoTemplate.updateFirst(
+                query,
+                new Update().set("revokedAt", Instant.now()),
+                UserSession.class
+        );
+    }
+
+    private UserSession consumeRefreshSession(String refreshTokenHash) {
+        Instant now = Instant.now();
+        Query query = Query.query(
+                Criteria.where("refreshTokenHash")
+                        .is(refreshTokenHash)
+                        .and("revokedAt")
+                        .is(null)
+                        .and("expiresAt")
+                        .gt(now)
+        );
+
+        UserSession session = mongoTemplate.findAndModify(
+                query,
+                new Update().set("revokedAt", now),
+                FindAndModifyOptions.options().returnNew(false),
+                UserSession.class
+        );
+
+        if (session == null) {
+            throw new AppException(ErrorCode.INVALID_TOKEN);
+        }
+
+        return session;
     }
 
     private String generateRefreshToken() {
@@ -151,7 +196,7 @@ public class AuthenticationServiceImpl
 
     private TokenPair createSession(AuthUser user) {
 
-        String accessToken =
+        IssuedAccessToken accessToken =
                 jwtService.generateAccessToken(user);
 
         String refreshToken =
@@ -169,6 +214,8 @@ public class AuthenticationServiceImpl
                 UserSession.builder()
                         .userId(user.getId())
                         .refreshTokenHash(refreshTokenHash)
+                        .accessTokenId(accessToken.tokenId())
+                        .accessTokenExpiresAt(accessToken.expiresAt())
                         .expiresAt(expiresAt)
                         .revokedAt(null)
                         .build();
@@ -176,7 +223,7 @@ public class AuthenticationServiceImpl
         userSessionRepository.save(session);
 
         return new TokenPair(
-                accessToken,
+                accessToken.value(),
                 refreshToken,
                 expiresAt
         );
@@ -196,5 +243,9 @@ public class AuthenticationServiceImpl
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException(e);
         }
+    }
+
+    private String normalizeEmail(String email) {
+        return email.trim().toLowerCase(Locale.ROOT);
     }
 }

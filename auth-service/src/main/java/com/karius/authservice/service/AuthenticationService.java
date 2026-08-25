@@ -11,4 +11,6 @@ public interface AuthenticationService {
     TokenPair login(LoginRequest request);
 
     TokenPair refresh(String refreshToken);
+
+    void logout(String refreshToken);
 }
